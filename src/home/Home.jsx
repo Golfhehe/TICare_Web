@@ -1,12 +1,11 @@
 import React, { useEffect, useState } from 'react';
-import { ArrowRight, ScanEye, ClipboardList, UsersRound, Bot, GraduationCap, HeartHandshake, BookOpen, Activity, Heart, History, ShieldCheck, Video } from 'lucide-react';
+import { ArrowRight, ScanEye, ClipboardList, UsersRound, Bot, GraduationCap, HeartHandshake, BookOpen, Activity, Heart, History, ShieldCheck } from 'lucide-react';
 import { supabase } from '../supabase';
 import DueBanner from '../action/DueBanner';
 import DemoVideo from './DemoVideoBlock';
 
 const fmt = t => new Date(t).toLocaleDateString('vi-VN');
 
-// Vẫn giữ 6 bước
 const STEPS = [
   { n: 1, id: 'motion', icon: ScanEye, title: 'Quan sát', tool: 'Motion', desc: 'Quan sát chuyển động trong lớp bằng camera hoặc video mẫu, ngay trên trình duyệt.' },
   { n: 2, id: 'motion', icon: History, title: 'Ghi nhận', tool: 'Lịch sử phiên', desc: 'Lưu số liệu tổng hợp của phiên và xem lại diễn biến theo thời gian.' },
@@ -19,14 +18,6 @@ const STEPS = [
 export default function Home({ go, goTo, posts = [], user }) {
   const [plans, setPlans] = useState([]);
   const nav = (id, seed) => (goTo ? goTo(id, seed) : go(id));
-
-  // Giả lập hàm Admin thay đổi Video (Thực tế ông cần nối với backend/Supabase)
-  const handleUpdateVideo = () => {
-    const newLink = prompt('Admin: Nhập link Video minh họa mới (MP4 hoặc YouTube):');
-    if (newLink) {
-      alert(`Đã cập nhật link video thành: ${newLink} \n(Cần lưu vào Database để hiển thị thay đổi)`);
-    }
-  };
 
   useEffect(() => {
     let alive = true;
@@ -46,13 +37,6 @@ export default function Home({ go, goTo, posts = [], user }) {
         <div className="hero-buttons">
           <button type="button" className="btn btn-mint" onClick={() => nav('motion')}>Bắt đầu quan sát <ScanEye size={17} /></button>
           <button type="button" className="btn btn-ghost" onClick={() => nav('assistant')}>Hỏi trợ lý AI <ArrowRight size={17} /></button>
-          
-          {/* ĐÃ SỬA: Nút Admin Cập nhật Video Minh Họa */}
-          {user && ( // Tạm thời ẩn nếu chưa đăng nhập, hoặc check role admin thật của ông
-            <button type="button" onClick={handleUpdateVideo} className="btn btn-ghost" style={{ border: '1px dashed rgba(255,255,255,0.6)', background: 'rgba(255,255,255,0.1)' }}>
-               <Video size={17} style={{marginRight: '6px'}} /> Thay Đổi Video
-            </button>
-          )}
         </div>
       </div>
       <div className="hero-art" aria-hidden="true"><div className="orbit orbit-one" /><div className="orbit orbit-two" /><div className="heart-core"><HeartHandshake size={70} strokeWidth={1.4} /></div><div className="floating f1"><BookOpen size={19} /> Kiến thức</div><div className="floating f2"><UsersRound size={19} /> Cộng đồng</div><div className="floating f3"><Activity size={19} /> Công nghệ</div></div>
@@ -72,37 +56,36 @@ export default function Home({ go, goTo, posts = [], user }) {
 
     <div className="section-row"><div><h2>Hệ sinh thái TICare</h2><p>Quy trình đồng hành toàn diện (6 bước).</p></div></div>
     
-    {/* ĐÃ SỬA: Chia lưới 4 cột (desktop) để tự rớt xuống thành 4 ô hàng trên, 2 ô hàng dưới */}
-    <ol className="home-steps" style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: '20px', padding: 0, margin: '0 0 40px 0' }}>
+    {/* CSS Grid phân chia 4 cột ở máy tính, các thẻ thừa tự nhảy xuống làm 2 ô ở hàng dưới */}
+    <ol className="home-steps" style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(220px, 1fr))', gap: '20px', padding: 0, margin: '0 0 40px 0' }}>
       {STEPS.map((s, index) => {
-        // Cộng đồng là số 6, nên index là 5
-        const isCommunity = index === 5;
+        const isCommunity = index === 5; // Vẫn kiểm tra xem có phải ô số 6 (Cộng đồng) không
         return (
-        <li key={s.n} style={{ listStyle: 'none', margin: 0, 
-             // Tùy biến độ rộng cột nếu ở màn hình nhỏ, trên desktop thì lưới 4 sẽ bóp 2 ô cuối thành 2 cột đầu tiên của hàng 2
-             gridColumn: 'auto' 
-        }}>
-          {/* ĐÃ SỬA: Mặc định tất cả đều là nền trắng. Hover effect xử lý bằng CSS class "home-step" có sẵn hoặc style inline */}
+        <li key={s.n} style={{ listStyle: 'none', margin: 0 }}>
           <button type="button" className="home-step" onClick={() => nav(s.id)} style={{ 
               width: '100%', 
               height: '100%', 
               boxShadow: '0 2px 8px rgba(0,0,0,0.04)',
-              backgroundColor: '#fff',
-              border: '1px solid #f3f4f6',
+              backgroundColor: '#fff', // Mặc định Trắng
+              borderColor: '#f3f4f6',  
               transition: 'all 0.2s ease',
-              // Ta có thể giả lập hiệu ứng hover trực tiếp hoặc thêm một custom class trong file CSS.
-              // Ở đây dùng style mặc định, hiệu ứng hover xanh lá nhạt sẽ được thêm vào style.css của dự án
+              textAlign: 'left'
             }}
             onMouseOver={(e) => {
               if (isCommunity) {
+                // Rê chuột vào ô Cộng đồng: Đổi nền xanh nhạt, chữ và viền xanh đậm
                 e.currentTarget.style.backgroundColor = '#f0fdfa';
                 e.currentTarget.style.borderColor = '#99f6e4';
+                e.currentTarget.style.transform = 'translateY(-2px)';
+                e.currentTarget.style.boxShadow = '0 4px 12px rgba(0,0,0,0.08)';
               } else {
+                // Rê chuột vào ô thường: Chỉ nhích lên và đổ bóng
                 e.currentTarget.style.transform = 'translateY(-2px)';
                 e.currentTarget.style.boxShadow = '0 4px 12px rgba(0,0,0,0.08)';
               }
             }}
             onMouseOut={(e) => {
+               // Bỏ chuột ra: Trả về nguyên trạng nền Trắng
                e.currentTarget.style.backgroundColor = '#fff';
                e.currentTarget.style.borderColor = '#f3f4f6';
                e.currentTarget.style.transform = 'translateY(0)';
@@ -110,11 +93,11 @@ export default function Home({ go, goTo, posts = [], user }) {
             }}
             >
             <span className="home-step-num">{s.n}</span>
-            <s.icon size={22} color={isCommunity ? '#0f766e' : undefined} />
-            <b style={{ color: isCommunity ? '#115e59' : undefined }}>{s.title}</b>
-            <small className="home-step-tool" style={{ color: isCommunity ? '#0d9488' : undefined }}>{s.tool}</small>
-            <span className="home-step-desc">{s.desc}</span>
-            <span className="home-step-go" style={{ color: isCommunity ? '#0f766e' : undefined }}>Mở <ArrowRight size={14} /></span>
+            <s.icon size={22} style={{ color: '#0f766e' }} />
+            <b style={{ color: '#111827' }}>{s.title}</b>
+            <small className="home-step-tool" style={{ color: '#0f766e' }}>{s.tool}</small>
+            <span className="home-step-desc" style={{ color: '#4b5563' }}>{s.desc}</span>
+            <span className="home-step-go" style={{ color: '#0f766e' }}>Mở <ArrowRight size={14} /></span>
           </button>
         </li>
       )})}
