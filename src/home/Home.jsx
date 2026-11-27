@@ -6,12 +6,14 @@ import DemoVideo from './DemoVideoBlock';
 
 const fmt = t => new Date(t).toLocaleDateString('vi-VN');
 
+// ĐÃ SỬA: Biến thành 6 thẻ bằng nhau, tách "Cộng đồng" thành một tính năng cốt lõi
 const STEPS = [
   { n: 1, id: 'motion', icon: ScanEye, title: 'Quan sát', tool: 'Motion', desc: 'Quan sát chuyển động trong lớp bằng camera hoặc video mẫu, ngay trên trình duyệt.' },
   { n: 2, id: 'motion', icon: History, title: 'Ghi nhận', tool: 'Lịch sử phiên', desc: 'Lưu số liệu tổng hợp của phiên và xem lại diễn biến theo thời gian.' },
-  { n: 3, id: 'assistant', icon: Bot, title: 'Tìm hiểu', tool: 'Chatbot', desc: 'Hỏi trợ lý AI có dẫn nguồn, hoặc học hỏi kinh nghiệm từ cộng đồng.', extra: { id: 'community', label: 'Cộng đồng' } },
+  { n: 3, id: 'assistant', icon: Bot, title: 'Tìm hiểu', tool: 'Chatbot', desc: 'Hỏi trợ lý AI có dẫn nguồn y khoa chuẩn mực để hiểu rõ vấn đề.' },
   { n: 4, id: 'action', icon: ClipboardList, title: 'Lập kế hoạch', tool: 'Action', desc: 'Lên kế hoạch hoạt động giáo dục, giao việc, đặt hạn và theo dõi tiến độ.' },
   { n: 5, id: 'education', icon: GraduationCap, title: 'Học liệu', tool: 'Education', desc: 'Bài học, trò chơi và tài liệu giúp cả lớp hiểu và tôn trọng sự khác biệt.' },
+  { n: 6, id: 'community', icon: UsersRound, title: 'Cộng đồng', tool: 'Community', desc: 'Chia sẻ kinh nghiệm, hội chẩn từ xa giữa Giáo viên - Phụ huynh - Chuyên gia.' }
 ];
 
 export default function Home({ go, goTo, posts = [], user }) {
@@ -36,6 +38,11 @@ export default function Home({ go, goTo, posts = [], user }) {
         <div className="hero-buttons">
           <button type="button" className="btn btn-mint" onClick={() => nav('motion')}>Bắt đầu quan sát <ScanEye size={17} /></button>
           <button type="button" className="btn btn-ghost" onClick={() => nav('assistant')}>Hỏi trợ lý AI <ArrowRight size={17} /></button>
+          
+          {/* Nút dành riêng cho Admin tải video */}
+          <a href="/TICare_Overview.mp4" download className="btn btn-ghost" style={{ border: '1px dashed rgba(255,255,255,0.6)', background: 'rgba(255,255,255,0.1)' }}>
+            ⭳ Tải Video Tổng Quan
+          </a>
         </div>
       </div>
       <div className="hero-art" aria-hidden="true"><div className="orbit orbit-one" /><div className="orbit orbit-two" /><div className="heart-core"><HeartHandshake size={70} strokeWidth={1.4} /></div><div className="floating f1"><BookOpen size={19} /> Kiến thức</div><div className="floating f2"><UsersRound size={19} /> Cộng đồng</div><div className="floating f3"><Activity size={19} /> Công nghệ</div></div>
@@ -43,28 +50,37 @@ export default function Home({ go, goTo, posts = [], user }) {
 
     {user && <DueBanner plans={plans} onOpen={id => nav('action', { openPlanId: id })} />}
 
-    <div className="section-row"><div><h2>Quy trình 5 bước</h2><p>Từ quan sát trong lớp đến hoạt động giáo dục cụ thể.</p></div></div>
-    <ol className="home-steps">
-      {STEPS.map(s => <li key={s.n}>
-        <button type="button" className="home-step" onClick={() => nav(s.id)}>
-          <span className="home-step-num">{s.n}</span><s.icon size={22} />
-          <b>{s.title}</b><small className="home-step-tool">{s.tool}</small>
-          <span className="home-step-desc">{s.desc}</span>
-          <span className="home-step-go">Mở <ArrowRight size={14} /></span>
-        </button>
-        {s.extra && <button type="button" className="link-button home-step-extra" onClick={() => nav(s.extra.id)}><UsersRound size={14} /> {s.extra.label}</button>}
-      </li>)}
-    </ol>
-
-    <div className="home-media">
+    {/* ĐÃ SỬA: Đưa Video và Giới hạn y khoa lên sát Hero Banner */}
+    <div className="home-media" style={{ marginTop: '30px' }}>
       <DemoVideo />
       <section className="panel home-limit" aria-labelledby="home-limit-title">
-        <h2 id="home-limit-title"><ShieldCheck size={20} /> Giới hạn y khoa</h2>
-        <p>TICare không chẩn đoán và không thay thế đánh giá của bác sĩ hay chuyên gia. Kết quả quan sát chỉ mô tả chuyển động để giáo viên trao đổi với gia đình và chuyên gia.</p>
-        <p>Camera được xử lý trên trình duyệt, không lưu video; hãy xin phép nhà trường và phụ huynh trước khi quan sát.</p>
+        <h2 id="home-limit-title"><ShieldCheck size={20} /> Giới hạn y khoa & Bảo mật</h2>
+        <p><strong>Không lưu video:</strong> Camera được xử lý trên trình duyệt; hãy xin phép nhà trường và phụ huynh trước khi quan sát.</p>
+        <p><strong>Không chẩn đoán y tế:</strong> TICare không thay thế đánh giá của bác sĩ. Kết quả chỉ mô tả chuyển động để trao đổi với gia đình.</p>
         <button type="button" className="link-button" onClick={() => go('privacy')}>Quyền riêng tư &amp; đồng thuận <ArrowRight size={15} /></button>
       </section>
     </div>
+
+    <div className="section-row"><div><h2>Hệ sinh thái TICare</h2><p>Quy trình đồng hành toàn diện (6 bước).</p></div></div>
+    
+    {/* ĐÃ SỬA: Dùng lưới (Grid) để xếp thành 2 hàng x 3 cột. Thêm đổ bóng (box-shadow) để có chiều sâu */}
+    <ol className="home-steps" style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(280px, 1fr))', gap: '20px', padding: 0, margin: '0 0 40px 0' }}>
+      {STEPS.map(s => <li key={s.n} style={{ listStyle: 'none', margin: 0 }}>
+        <button type="button" className="home-step" onClick={() => nav(s.id)} style={{ 
+            width: '100%', 
+            height: '100%', 
+            boxShadow: '0 4px 10px rgba(0,0,0,0.08)',
+            backgroundColor: s.id === 'community' ? '#f0fdfa' : '#fff',
+            borderColor: s.id === 'community' ? '#99f6e4' : ''
+          }}>
+          <span className="home-step-num">{s.n}</span><s.icon size={22} color={s.id === 'community' ? '#0f766e' : undefined} />
+          <b style={{ color: s.id === 'community' ? '#115e59' : undefined }}>{s.title}</b>
+          <small className="home-step-tool" style={{ color: s.id === 'community' ? '#0d9488' : undefined }}>{s.tool}</small>
+          <span className="home-step-desc">{s.desc}</span>
+          <span className="home-step-go" style={{ color: s.id === 'community' ? '#0f766e' : undefined }}>Mở <ArrowRight size={14} /></span>
+        </button>
+      </li>)}
+    </ol>
 
     <div className="home-lower">
       <div className="panel"><div className="panel-title"><h3>Bài viết mới từ cộng đồng</h3><button type="button" className="link-button" onClick={() => go('community')}>Xem tất cả <ArrowRight size={15} /></button></div>
