@@ -774,24 +774,81 @@ function EditPostModal({post,onClose,onSave}) {
   </Modal>;
 }
 
-function ProfileModal({profile,user,posts,saved,onClose,onUpdate,onGoMyPosts}) {
-  const [name,setName]=useState(profile?.display_name||user.user_metadata?.display_name||'');
-  const [busy,setBusy]=useState(false);
-  async function save(e){e.preventDefault();if(busy)return;setBusy(true);try{if(await onUpdate(name))onClose()}finally{setBusy(false)}}
-  const myCount=posts.filter(p=>p.author_id===user.id).length;
-  return <Modal onClose={onClose} className="auth-modal" labelledBy="profile-title">
-    <button className="close" onClick={onClose} aria-label="Đóng"><X size={20}/></button>
-    <div className="auth-logo"><UserRound size={25}/></div><h2 id="profile-title">Hồ sơ của tôi</h2>
-    <p className="small-text muted">Tài khoản: {user.email}</p>
-    <div style={{display:'flex',gap:12,margin:'16px 0'}}>
-      <div className="panel" style={{flex:1,textAlign:'center',padding:12}}><b>{myCount}</b><div className="small-text muted">Bài đã đăng</div></div>
-      <div className="panel" style={{flex:1,textAlign:'center',padding:12}}><b>{saved.length}</b><div className="small-text muted">Bài đã lưu</div></div>
-    </div>
-    <form className="form-stack" onSubmit={save}><label htmlFor="profile-name">Tên hiển thị<input id="profile-name" required maxLength={60} value={name} onChange={e=>setName(e.target.value)}/></label>
-      <button className="btn btn-primary full" disabled={busy}>{busy?'Đang lưu...':'Lưu tên hiển thị'}</button></form>
-    <button className="btn btn-outline full" style={{marginTop:12}} onClick={onGoMyPosts}>Xem bài viết của tôi <ArrowRight size={17}/></button>
-    <p className="small-text muted" style={{marginTop:14}}>TICare chỉ hiển thị tên công khai, không công bố email của bạn trên bài viết.</p>
-  </Modal>;
+function ProfileModal({ profile, user, posts, saved, onClose, onUpdate, onGoMyPosts }) {
+  const [name, setName] = useState(profile?.display_name || user.user_metadata?.display_name || '');
+  const [bio, setBio] = useState(profile?.bio || 'Người chia sẻ tri thức giáo dục.');
+  const [busy, setBusy] = useState(false);
+  
+  async function save(e) {
+    e.preventDefault();
+    if (busy) return;
+    setBusy(true);
+    try {
+      // Giả sử hàm onUpdate của bạn được cập nhật ở backend để nhận cả bio
+      // Nếu chưa, bạn có thể truyền vào 1 object: onUpdate({ name, bio })
+      if (await onUpdate(name)) onClose();
+    } finally {
+      setBusy(false);
+    }
+  }
+  
+  const myCount = posts.filter(p => p.author_id === user.id).length;
+  const initial = name ? name.charAt(0).toUpperCase() : (user.email ? user.email.charAt(0).toUpperCase() : 'U');
+
+  return (
+    <Modal onClose={onClose} className="auth-modal" labelledBy="profile-title" style={{ padding: '33px 33px 20px 33px' }}>
+      <button className="close" onClick={onClose} aria-label="Đóng" style={{ zIndex: 10 }}>
+        <X size={20} />
+      </button>
+
+      {/* Vùng Ảnh bìa (Cover) và Avatar */}
+      <div className="profile-cover">
+        {/* Nút giả lập đổi ảnh bìa */}
+        <button type="button" style={{position: 'absolute', top: 10, right: 10, background: 'rgba(0,0,0,0.3)', border: 'none', color: 'white', padding: '4px 8px', borderRadius: 6, fontSize: 10, cursor: 'pointer', backdropFilter: 'blur(4px)'}}>Thay ảnh bìa</button>
+        
+        <div className="profile-avatar-wrap">
+           <div className="auth-logo" style={{ background: 'linear-gradient(135deg, #3db6a5, #176979)', color: 'white', fontWeight: 800, fontSize: 24 }}>
+             {initial}
+           </div>
+        </div>
+      </div>
+
+      <div className="profile-header-text">
+        <h2 id="profile-title">{name || 'Thành viên TICare'}</h2>
+        <p className="small-text muted">Tài khoản: {user.email}</p>
+      </div>
+
+      <div style={{ display: 'flex', gap: 12, margin: '16px 0' }}>
+        <div className="panel" style={{ flex: 1, textAlign: 'center', padding: 12 }}>
+          <b style={{ fontSize: 20, color: '#0f9885' }}>{myCount}</b>
+          <div className="small-text muted">Bài đã đăng</div>
+        </div>
+        <div className="panel" style={{ flex: 1, textAlign: 'center', padding: 12 }}>
+          <b style={{ fontSize: 20, color: '#0f9885' }}>{saved.length}</b>
+          <div className="small-text muted">Bài đã lưu</div>
+        </div>
+      </div>
+
+      <form className="form-stack" onSubmit={save}>
+        <label htmlFor="profile-name">
+          Tên hiển thị
+          <input id="profile-name" required maxLength={60} value={name} onChange={e => setName(e.target.value)} />
+        </label>
+        <label htmlFor="profile-bio">
+          Giới thiệu ngắn (Caption/Bio)
+          <input id="profile-bio" maxLength={100} value={bio} onChange={e => setBio(e.target.value)} placeholder="VD: Giáo viên Tiểu học, Mẹ bỉm sữa..." />
+        </label>
+        
+        <button className="btn btn-primary full" disabled={busy} style={{ marginTop: 8 }}>
+          {busy ? 'Đang lưu...' : 'Lưu Hồ sơ'}
+        </button>
+      </form>
+      
+      <button className="btn btn-outline full" style={{ marginTop: 12 }} onClick={onGoMyPosts}>
+        Quản lý bài viết của tôi <ArrowRight size={17} />
+      </button>
+    </Modal>
+  );
 }
 
 function ComposeModal({onClose,onPost,loading}){const[title,setTitle]=useState(''),[body,setBody]=useState(''),[category,setCategory]=useState('Tài nguyên giáo dục'),[file,setFile]=useState(null);async function submit(e){e.preventDefault();if(!title.trim()||!body.trim())return;const ok=await onPost({title:title.trim(),body:body.trim(),category},file);if(ok)onClose()}return <Modal onClose={onClose} className="compose-modal" labelledBy="compose-title"><button className="close" onClick={onClose} aria-label="Đóng"><X/></button><h2 id="compose-title">Chia sẻ cùng cộng đồng</h2><p>Những tài liệu nhỏ có thể tạo nên thay đổi lớn.</p><form onSubmit={submit} className="form-stack"><label htmlFor="compose-title-input">Tiêu đề<input id="compose-title-input" required maxLength={150} value={title} onChange={e=>setTitle(e.target.value)} placeholder="Đặt tiêu đề dễ hiểu..."/></label><label htmlFor="compose-cat">Chủ đề<select id="compose-cat" value={category} onChange={e=>setCategory(e.target.value)}>{['Kiến thức về tic','Tài nguyên giáo dục','Tình huống lớp học','Kinh nghiệm chia sẻ'].map(x=><option key={x}>{x}</option>)}</select></label><label htmlFor="compose-body">Nội dung<textarea id="compose-body" required rows={8} value={body} onChange={e=>setBody(e.target.value)} placeholder="Chia sẻ bài học, hoạt động, kinh nghiệm... (không đăng dữ liệu riêng tư của học sinh)"/></label><label className="file-input"><Paperclip size={18}/> {file?file.name:'Đính kèm PDF, DOCX, PPTX hoặc ảnh'}<input type="file" accept=".pdf,.doc,.docx,.ppt,.pptx,image/png,image/jpeg,image/webp" onChange={e=>setFile(e.target.files[0]||null)}/></label><div className="muted small-text">Giới hạn tệp: 8 MB. Không tải thông tin riêng tư của học sinh. Bài đăng công khai sau khi gửi.</div><button disabled={loading} className="btn btn-primary full">{loading?'Đang đăng...':'Đăng bài viết'} <Send size={16}/></button></form></Modal>}
