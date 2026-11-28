@@ -1,128 +1,211 @@
-import React, { useCallback, useEffect, useState } from 'react';
-import { UploadCloud, Download, Trash2, X, BookOpen } from 'lucide-react';
+import React, { useState } from 'react';
 import { supabase } from '../supabase';
-import { mutate } from '../lib/db';
-import { uid } from '../lib/uid';
-import { sanitizeTags, tagLabel } from '../lib/eduTags';
-import { AGES, ageLabel, kindLabel, kindIcon, STATUS_LABEL, openResource } from './resourceUtils';
+import { CloudUpload, Edit2, Trash2, X, AlertTriangle } from 'lucide-react';
 import TagPicker from './TagPicker';
-import Modal from '../components/Modal';
 
-const FIELDS = 'id,title,description,audience,kind,storage_path,external_url,status,tags,review_note,reviewed_at,created_at';
-
-export default function MyResources({ user, notify, openAuth }) {
-  const [items, setItems] = useState([]);
+export default function MyResources({ session, list = [], reload }) {
   const [loading, setLoading] = useState(false);
-  const [error, setError] = useState('');
-  const [open, setOpen] = useState(false);
   const [busy, setBusy] = useState(false);
+  
+  // State tạo mới
+  const [fileUrl, setFileUrl] = useState('');
   const [title, setTitle] = useState('');
   const [desc, setDesc] = useState('');
-  const [age, setAge] = useState('lop_1');
-  const [kind, setKind] = useState('slide');
-  const [file, setFile] = useState(null);
-  const [url, setUrl] = useState('');
+  const [grade, setGrade] = useState('Lớp 1');
   const [tags, setTags] = useState([]);
-  const [confirmId, setConfirmId] = useState(null);
 
-  const load = useCallback(async () => {
-    if (!supabase || !user) return;
-    setLoading(true); setError('');
-    const { data, error: err } = await supabase.from('education_resources').select(FIELDS)
-      .eq('author_id', user.id).order('created_at', { ascending: false }).limit(100);
-    if (err) setError('Không tải được học liệu của bạn: ' + err.message); else setItems(data || []);
-    setLoading(false);
-  }, [user]);
-  useEffect(() => { load(); }, [load]);
+  // State chỉnh sửa (Edit Modal)
+  const [editingItem, setEditingItem] = useState(null);
+  const [editForm, setEditForm] = useState({ title: '', description: '', target_grade: 'Lớp 1', tags: [] });
 
+  // Gửi học liệu MỚI
   async function submit(e) {
     e.preventDefault();
-    if (busy) return;
-    if (!user) { openAuth?.(); return; }
-    const t = title.trim();
-    if (!t) { notify('Nhập tên học liệu.'); return; }
-    if (!supabase) { notify('Chưa kết nối Supabase.'); return; }
-    let safeUrl = null, path = null;
-    if (kind === 'link') {
-      try { const p = new URL(url.trim()); if (p.protocol !== 'https:') throw Error(); safeUrl = p.href; }
-      catch { notify('Liên kết phải bắt đầu bằng https://'); return; }
-    } else {
-      const allowed = { slide: ['pptx', 'pdf'], scratch: ['sb3'], document: ['pdf', 'pptx'] };
-      const ext = file?.name?.split('.').pop()?.toLowerCase();
-      if (!file || !allowed[kind]?.includes(ext)) { notify('Chọn đúng định dạng: PPTX/PDF hoặc Scratch SB3.'); return; }
-      if (file.size > 10 * 1024 * 1024) { notify('Tệp tối đa 10 MB.'); return; }
-      path = `${user.id}/${uid()}.${ext}`;
+    if (!title || !fileUrl) return;
+    setLoading(true);
+    try {
+      const { error } = await supabase.from('education_resources').insert([{
+        user_id: session.user.id,
+        title,
+        description: desc,
+        file_url: fileUrl,
+        target_grade: grade,
+        tags,
+        status: 'pending'
+      }]);
+      if (!error) {
+        setTitle(''); setDesc(''); setFileUrl(''); setTags([]);
+        reload?.();
+      } else alert(error.message);
+    } finally {
+      setLoading(false);
     }
+  }
+
+  // Mở Modal SỬA
+  function openEditModal(item) {
+    setEditingItem(item);
+    setEditForm({
+      title: item.title,
+      description: item.description,
+      target_grade: item.target_grade,
+      tags: item.tags || []
+    });
+  }
+
+  // Lưu học liệu CHỈNH SỬA
+  async function saveEdit(e) {
+    e.preventDefault();
+    if (!editForm.title) return;
     setBusy(true);
     try {
-      if (path) {
-        const up = await supabase.storage.from('education-resources').upload(path, file, { upsert: false, contentType: kind === 'scratch' ? 'application/octet-stream' : file.type || 'application/octet-stream' });
-        if (up.error) throw up.error;
-      }
-      const { error: err } = await supabase.from('education_resources').insert({
-        title: t, description: desc.trim(), audience: age, kind, storage_path: path, external_url: safeUrl,
-        author_id: user.id, status: 'pending', tags: sanitizeTags(tags),
-      });
-      if (err) throw err;
-      notify('Đã gửi học liệu! Admin sẽ duyệt trước khi công khai.');
-      setOpen(false); setTitle(''); setDesc(''); setFile(null); setUrl(''); setTags([]);
-      await load();
-    } catch (err) {
-      if (path) await supabase.storage.from('education-resources').remove([path]);
-      notify('Không thể tải học liệu: ' + (err.message || 'Có lỗi xảy ra'));
-    } finally { setBusy(false); }
+      // Logic an toàn: Nếu sửa học liệu đã duyệt, phải đưa về chờ duyệt lại
+      const newStatus = editingItem.status === 'approved' ? 'pending' : editingItem.status;
+      
+      const { error } = await supabase.from('education_resources')
+        .update({
+          title: editForm.title,
+          description: editForm.description,
+          target_grade: editForm.target_grade,
+          tags: editForm.tags,
+          status: newStatus,
+          admin_feedback: null // Xóa thông báo lỗi cũ nếu có
+        })
+        .eq('id', editingItem.id);
+        
+      if (!error) {
+        setEditingItem(null);
+        reload?.();
+      } else alert(error.message);
+    } finally {
+      setBusy(false);
+    }
   }
 
-  async function remove(r) {
-    try {
-      // Delete the row first (RLS: own + not approved); only then remove the file, so a denied delete never orphans the row.
-      await mutate(supabase.from('education_resources').delete().eq('id', r.id));
-      if (r.storage_path) {
-        const { error: err } = await supabase.storage.from('education-resources').remove([r.storage_path]);
-        if (err) console.warn('Could not remove storage file', err.message);
-      }
-      notify('Đã xoá học liệu.');
-      setConfirmId(null);
-      await load();
-    } catch (err) { notify('Không thể xoá: ' + err.message); }
+  // Xóa học liệu
+  async function remove(id) {
+    if (!window.confirm('Xoá học liệu này?')) return;
+    setBusy(true);
+    await supabase.from('education_resources').delete().eq('id', id);
+    reload?.();
+    setBusy(false);
   }
 
-  if (!user) {
-    return <div className="edu-v3-empty"><BookOpen size={35} /><b>Đăng nhập để gửi và quản lý học liệu của bạn</b>
-      <button type="button" className="btn btn-primary" onClick={() => openAuth?.()}>Đăng nhập</button></div>;
-  }
-  return <>
-    <div className="edu-v3-library-head"><div><h2>Học liệu của tôi</h2><p>Gửi học liệu mới (PPTX/PDF, Scratch SB3, liên kết HTTPS). Admin sẽ duyệt trước khi hiển thị công khai. Bạn có thể xoá học liệu chưa được duyệt.</p></div>
-      <button type="button" className="btn btn-primary" onClick={() => setOpen(true)}><UploadCloud size={17} /> Gửi học liệu</button></div>
-    {error && <p className="edu-v3-error" role="alert">{error}</p>}
-    {loading ? <p>Đang tải học liệu...</p> : items.length === 0 ? <div className="edu-v3-empty"><BookOpen size={35} /><b>Bạn chưa gửi học liệu nào</b><p>Chia sẻ bài giảng hoặc trò chơi Scratch đầu tiên của bạn.</p></div>
-      : <div className="edu-v3-grid">{items.map(r => <article className="edu-v3-tile" key={r.id}>
-        <span className="edu-v3-tile-icon">{kindIcon(r.kind)}</span>
-        <span className="edu-v3-tag">{ageLabel(r.audience)} · {kindLabel(r.kind)}</span>
-        <b>{r.title}</b><p>{r.description || 'Học liệu dành cho lớp học.'}</p>
-        <span className={'edu-v3-badge ' + r.status}>{STATUS_LABEL[r.status] || r.status}</span>
-        {r.status === 'rejected' && <p className="edu-v3-note" role="note"><b>Lý do từ chối:</b> {r.review_note || 'Admin không ghi chú thêm.'}</p>}
-        {r.tags?.length > 0 && <div className="edu-v3-chips">{r.tags.map(t => <span key={t}>{tagLabel(t)}</span>)}</div>}
-        <button className="btn btn-outline" type="button" onClick={() => openResource(r, notify)}><Download size={16} /> {r.kind === 'link' ? 'Mở liên kết' : 'Mở / tải học liệu'}</button>
-        {r.status !== 'approved' && (confirmId === r.id
-          ? <div className="edu-v3-review"><button type="button" className="danger" onClick={() => remove(r)}>Xác nhận xoá</button><button type="button" onClick={() => setConfirmId(null)}>Giữ lại</button></div>
-          : <button type="button" className="edu-v3-delete" onClick={() => setConfirmId(r.id)}><Trash2 size={15} /> Xoá</button>)}
-      </article>)}</div>}
-    {open && <Modal onClose={() => setOpen(false)} dismissible={!busy} className="edu-v3-modal" labelledBy="share-res-title">
-      <button type="button" className="close" onClick={() => setOpen(false)} aria-label="Đóng" disabled={busy}><X /></button>
-      <h2 id="share-res-title">Chia sẻ học liệu</h2>
-      <p>Chỉ đăng tài liệu có quyền chia sẻ. Không đưa tên, hình ảnh hoặc hồ sơ sức khỏe của trẻ vào học liệu.</p>
-      <form className="form-stack" onSubmit={submit}>
-        <label>Tên học liệu<input required maxLength={120} value={title} onChange={e => setTitle(e.target.value)} /></label>
-        <label>Giới thiệu ngắn<textarea maxLength={500} rows={3} value={desc} onChange={e => setDesc(e.target.value)} /></label>
-        <label>Độ tuổi<select value={age} onChange={e => setAge(e.target.value)}>{AGES.map(a => <option value={a.id} key={a.id}>{a.label}</option>)}</select></label>
-        <label>Loại học liệu<select value={kind} onChange={e => { setKind(e.target.value); setFile(null); setUrl(''); }}><option value="slide">Bài giảng PPTX / PDF</option><option value="scratch">Dự án Scratch .sb3</option><option value="document">Tài liệu PDF / PPTX</option><option value="link">Liên kết trò chơi online (HTTPS)</option></select></label>
-        {kind === 'link'
-          ? <label>Liên kết HTTPS<input type="url" required value={url} onChange={e => setUrl(e.target.value)} placeholder="https://scratch.mit.edu/projects/..." /></label>
-          : <label>Chọn tệp (tối đa 10 MB)<input type="file" required accept={kind === 'scratch' ? '.sb3' : '.pdf,.pptx'} onChange={e => setFile(e.target.files?.[0] || null)} /></label>}
-        <TagPicker value={tags} onChange={setTags} />
-        <button className="btn btn-primary full" type="submit" disabled={busy}>{busy ? 'Đang gửi...' : 'Gửi chờ duyệt'} <UploadCloud size={17} /></button>
-      </form>
-    </Modal>}
-  </>;
+  return (
+    <div style={{ padding: '24px' }}>
+      <div style={{ maxWidth: '800px', marginBottom: '40px' }}>
+        <h2 style={{ fontSize: '20px', marginBottom: '8px' }}>Học liệu của tôi</h2>
+        <p style={{ color: '#64748b', fontSize: '14px', marginBottom: '24px' }}>Gửi học liệu mới (PPTX/PDF, Scratch SB3, liên kết HTTPS). Admin sẽ duyệt trước khi hiển thị công khai.</p>
+        
+        {/* Form Đăng Tải Mới */}
+        <form onSubmit={submit} style={{ display: 'flex', flexDirection: 'column', gap: '16px', background: 'white', padding: '24px', borderRadius: '12px', border: '1px solid #e2e8f0' }}>
+          <div>
+            <label style={{ display: 'block', fontSize: '13px', fontWeight: '500', marginBottom: '6px' }}>Link tải học liệu (hoặc link xem)</label>
+            <input type="url" required value={fileUrl} onChange={e => setFileUrl(e.target.value)} placeholder="https://..." style={{ width: '100%', padding: '10px 14px', border: '1px solid #cbd5e1', borderRadius: '8px' }} />
+          </div>
+          <div style={{ display: 'flex', gap: '16px' }}>
+            <div style={{ flex: 2 }}>
+              <label style={{ display: 'block', fontSize: '13px', fontWeight: '500', marginBottom: '6px' }}>Tên bài giảng / Trò chơi</label>
+              <input required value={title} onChange={e => setTitle(e.target.value)} placeholder="Nhập tên..." style={{ width: '100%', padding: '10px 14px', border: '1px solid #cbd5e1', borderRadius: '8px' }} />
+            </div>
+            <div style={{ flex: 1 }}>
+              <label style={{ display: 'block', fontSize: '13px', fontWeight: '500', marginBottom: '6px' }}>Lớp</label>
+              <select value={grade} onChange={e => setGrade(e.target.value)} style={{ width: '100%', padding: '10px 14px', border: '1px solid #cbd5e1', borderRadius: '8px', background: 'white' }}>
+                {['Mầm non', 'Lớp 1', 'Lớp 2', 'Lớp 3'].map(g => <option key={g}>{g}</option>)}
+              </select>
+            </div>
+          </div>
+          <div>
+            <label style={{ display: 'block', fontSize: '13px', fontWeight: '500', marginBottom: '6px' }}>Mô tả ngắn</label>
+            <input value={desc} onChange={e => setDesc(e.target.value)} placeholder="Trọng tâm bài giảng..." style={{ width: '100%', padding: '10px 14px', border: '1px solid #cbd5e1', borderRadius: '8px' }} />
+          </div>
+          <div>
+            <label style={{ display: 'block', fontSize: '13px', fontWeight: '500', marginBottom: '6px' }}>Thẻ phân loại (Tags)</label>
+            <TagPicker selected={tags} onChange={setTags} />
+          </div>
+          <button type="submit" disabled={loading} style={{ background: '#0f9885', color: 'white', border: 'none', padding: '12px', borderRadius: '8px', fontWeight: '500', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '8px', cursor: loading ? 'not-allowed' : 'pointer' }}>
+            <CloudUpload size={18} /> Gửi học liệu lên thư viện
+          </button>
+        </form>
+      </div>
+
+      {/* Danh sách học liệu đã đăng */}
+      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(300px, 1fr))', gap: '20px' }}>
+        {list.map(item => (
+          <div key={item.id} style={{ border: '1px solid #e2e8f0', borderRadius: '12px', padding: '20px', background: 'white', position: 'relative' }}>
+            <div style={{ fontSize: '12px', color: '#0f9885', fontWeight: '600', marginBottom: '8px' }}>{item.target_grade}</div>
+            <h4 style={{ margin: '0 0 8px 0', fontSize: '16px' }}>{item.title}</h4>
+            <p style={{ fontSize: '13px', color: '#64748b', marginBottom: '16px' }}>{item.description || 'Không có mô tả'}</p>
+            
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginTop: 'auto' }}>
+              <span style={{ 
+                padding: '4px 10px', borderRadius: '20px', fontSize: '11px', fontWeight: '600',
+                background: item.status === 'approved' ? '#dcfce7' : item.status === 'rejected' ? '#fee2e2' : '#fef3c7',
+                color: item.status === 'approved' ? '#166534' : item.status === 'rejected' ? '#991b1b' : '#b45309'
+              }}>
+                {item.status === 'approved' ? 'Đã duyệt' : item.status === 'rejected' ? 'Bị từ chối' : 'Chờ duyệt'}
+              </span>
+              <div style={{ display: 'flex', gap: '8px' }}>
+                <button onClick={() => window.open(item.file_url)} style={{ background: 'none', border: 'none', color: '#64748b', cursor: 'pointer' }}>Mở</button>
+                <button onClick={() => openEditModal(item)} disabled={busy} style={{ background: 'none', border: 'none', color: '#3b82f6', cursor: 'pointer' }}><Edit2 size={16}/></button>
+                <button onClick={() => remove(item.id)} disabled={busy} style={{ background: 'none', border: 'none', color: '#ef4444', cursor: 'pointer' }}><Trash2 size={16}/></button>
+              </div>
+            </div>
+            
+            {/* Hiển thị lý do từ chối (nếu có) */}
+            {item.status === 'rejected' && item.admin_feedback && (
+              <div style={{ marginTop: '16px', padding: '10px', background: '#fef2f2', borderRadius: '8px', fontSize: '12px', color: '#b91c1c', display: 'flex', gap: '8px' }}>
+                <AlertTriangle size={14} style={{ flexShrink: 0 }} />
+                <span><b>Admin nhắn:</b> {item.admin_feedback}</span>
+              </div>
+            )}
+          </div>
+        ))}
+      </div>
+
+      {/* MODAL CHỈNH SỬA HỌC LIỆU */}
+      {editingItem && (
+        <div style={{ position: 'fixed', top: 0, left: 0, right: 0, bottom: 0, background: 'rgba(15, 23, 42, 0.6)', display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: 999 }}>
+          <form onSubmit={saveEdit} style={{ background: 'white', width: '500px', borderRadius: '16px', padding: '24px', position: 'relative' }}>
+            <button type="button" onClick={() => setEditingItem(null)} style={{ position: 'absolute', top: '16px', right: '16px', background: 'none', border: 'none', cursor: 'pointer', color: '#64748b' }}><X size={20}/></button>
+            <h3 style={{ margin: '0 0 20px 0', fontSize: '18px' }}>Chỉnh sửa học liệu</h3>
+            
+            {editingItem.status === 'approved' && (
+              <div style={{ padding: '10px', background: '#fffbeb', color: '#b45309', borderRadius: '8px', fontSize: '12px', marginBottom: '16px', display: 'flex', gap: '8px' }}>
+                <AlertTriangle size={16}/> <span>Lưu ý: Học liệu đã duyệt khi sửa đổi sẽ quay về trạng thái <b>Chờ duyệt</b> để Admin kiểm tra lại nội dung.</span>
+              </div>
+            )}
+
+            <div style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
+              <div>
+                <label style={{ display: 'block', fontSize: '13px', fontWeight: '500', marginBottom: '6px' }}>Tên bài giảng</label>
+                <input required value={editForm.title} onChange={e => setEditForm({...editForm, title: e.target.value})} style={{ width: '100%', padding: '10px', border: '1px solid #cbd5e1', borderRadius: '8px' }} />
+              </div>
+              <div style={{ display: 'flex', gap: '16px' }}>
+                <div style={{ flex: 1 }}>
+                  <label style={{ display: 'block', fontSize: '13px', fontWeight: '500', marginBottom: '6px' }}>Khối lớp</label>
+                  <select value={editForm.target_grade} onChange={e => setEditForm({...editForm, target_grade: e.target.value})} style={{ width: '100%', padding: '10px', border: '1px solid #cbd5e1', borderRadius: '8px' }}>
+                    {['Mầm non', 'Lớp 1', 'Lớp 2', 'Lớp 3'].map(g => <option key={g}>{g}</option>)}
+                  </select>
+                </div>
+              </div>
+              <div>
+                <label style={{ display: 'block', fontSize: '13px', fontWeight: '500', marginBottom: '6px' }}>Mô tả</label>
+                <textarea value={editForm.description} onChange={e => setEditForm({...editForm, description: e.target.value})} rows="3" style={{ width: '100%', padding: '10px', border: '1px solid #cbd5e1', borderRadius: '8px', resize: 'vertical' }} />
+              </div>
+              <div>
+                <label style={{ display: 'block', fontSize: '13px', fontWeight: '500', marginBottom: '6px' }}>Thẻ (Tags)</label>
+                <TagPicker selected={editForm.tags} onChange={tags => setEditForm({...editForm, tags})} />
+              </div>
+            </div>
+
+            <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '12px', marginTop: '24px' }}>
+              <button type="button" onClick={() => setEditingItem(null)} style={{ padding: '10px 16px', borderRadius: '8px', border: '1px solid #cbd5e1', background: 'white', cursor: 'pointer' }}>Hủy</button>
+              <button type="submit" disabled={busy} style={{ padding: '10px 16px', borderRadius: '8px', border: 'none', background: '#0f9885', color: 'white', fontWeight: '500', cursor: busy ? 'not-allowed' : 'pointer' }}>Lưu thay đổi</button>
+            </div>
+          </form>
+        </div>
+      )}
+    </div>
+  );
 }
