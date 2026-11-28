@@ -104,13 +104,4 @@ export default function MyResources({ user, notify, openAuth }) {
         {r.tags?.length > 0 && <div className="edu-v3-chips">{r.tags.map(t => <span key={t}>{tagLabel(t)}</span>)}</div>}
         <button className="btn btn-outline" type="button" onClick={() => openResource(r, notify)}><Download size={16} /> {r.kind === 'link' ? 'Mở liên kết' : 'Mở / tải học liệu'}</button>
         {r.status !== 'approved' && (confirmId === r.id
-          ? <div className="edu-v3-review"><button type="button" className="danger" onClick={() => remove(r)}>Xác nhận xoá</button><button type="button" onClick={() => setConfirmId(null)}>Giữ lại</button></div>
-          : <button type="button" className="edu-v3-delete" onClick={() => setConfirmId(r.id)}><Trash2 size={15} /> Xoá</button>)}
-      </article>)}</div>}
-    {open && <Modal onClose={() => setOpen(false)} dismissible={!busy} className="edu-v3-modal" labelledBy="share-res-title">
-      <button type="button" className="close" onClick={() => setOpen(false)} aria-label="Đóng" disabled={busy}><X /></button>
-      <h2 id="share-res-title">Chia sẻ học liệu</h2>
-      <p>Chỉ đăng tài liệu có quyền chia sẻ. Không đưa tên, hình ảnh hoặc hồ sơ sức khỏe của trẻ vào học liệu.</p>
-      <form className="form-stack" onSubmit={submit}>
-        <label>Tên học liệu<input required maxLength={120} value={title} onChange={e => setTitle(e.target.value)} /></label>
-        <label>Giới thiệu ngắn<textarea maxLength={
+          ? <div className="edu-v3-review"><button type="button" className="danger" onClick={() => remove(r)}>X
