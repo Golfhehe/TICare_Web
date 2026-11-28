@@ -59,8 +59,6 @@ export default function Assistant({ user, notify, seed = null, onSeedUsed }) {
     setMessages(newMsgs);
 
     try {
-      // ===== TÍCH HỢP RUNCRATE API =====
-      // Thay API Key của ông vào đây
       const RUNCRATE_API_KEY = "ĐIỀN_KEY_CỦA_BẠN_VÀO_ĐÂY"; 
       
       /* MỞ COMMENT KHI MUỐN DÙNG API THẬT
@@ -83,11 +81,9 @@ export default function Assistant({ user, notify, seed = null, onSeedUsed }) {
       setMessages([...newMsgs, { role: 'assistant', content: botReply, sources: [] }]);
       */
 
-      // Ép dùng AI nội bộ (Local Fallback) cho tới khi mở khoá đoạn trên
       throw new Error("Chưa bật Runcrate API"); 
 
     } catch (error) {
-      // FIX LỖI: Gọi trực tiếp localAnswer và ép thời gian chờ 1 giây để có cảm giác AI đang nghĩ
       await new Promise(resolve => setTimeout(resolve, 1000));
       const result = await localAnswer(q, QUESTION_BANK, SOURCES);
       
@@ -123,7 +119,6 @@ export default function Assistant({ user, notify, seed = null, onSeedUsed }) {
               <h2>Chào bạn, tôi có thể giúp gì?</h2>
               <p>Tôi là trợ lý AI được thiết kế để hỗ trợ giáo viên hiểu về hội chứng TIC và xây dựng môi trường học đường hòa nhập.</p>
               
-              {/* SỬA LỖI: Lấy lại danh sách câu hỏi gợi ý gốc từ data.js */}
               <div className="suggestions" style={{ marginTop: '24px', display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: '10px' }}>
                 {SUGGESTIONS.slice(0, 8).map((s, i) => (
                   <button key={i} onClick={() => ask(s.text)}>
@@ -135,7 +130,6 @@ export default function Assistant({ user, notify, seed = null, onSeedUsed }) {
             </div>
           )}
 
-          {/* SỬA LỖI: Cấu trúc bọc Chat Bubble cho cả 2 bên User và Bot */}
           {messages.map((m, i) => (
             <div key={i} className={`chat-bubble-row ${m.role}`} style={{ display: 'flex', gap: '12px', alignItems: 'flex-start', justifyContent: m.role === 'user' ? 'flex-end' : 'flex-start' }}>
               {m.role === 'assistant' && <div className="tiny-bot"><Bot size={16} /></div>}
@@ -150,7 +144,49 @@ export default function Assistant({ user, notify, seed = null, onSeedUsed }) {
                     <Sources list={m.sources} title="Nguồn y khoa trích dẫn:" />
                     <div style={{ display: 'flex', gap: '8px', marginTop: '8px' }}>
                        <button onClick={() => handleCopy(m.content)} className="action-btn"><Copy size={12}/> Sao chép</button>
-                       {/* Đã sửa lỗi thiếu thẻ đóng </button> ở dòng Phản hồi tốt */}
-<button onClick={() => handleCopy(m.content)} className="action-btn"><Copy size={12}/> Sao chép</button>
-<button className="action-btn"><ThumbsUp size={12}/> Phản hồi tốt</button>
-<button className="action-btn"><ThumbsDown size={12}/></button>
+                       <button className="action-btn"><ThumbsUp size={12}/> Phản hồi tốt</button>
+                       <button className="action-btn"><ThumbsDown size={12}/></button>
+                    </div>
+                  </>
+                )}
+              </div>
+
+              {m.role === 'user' && <div className="tiny-user" style={{ width: '30px', height: '30px', background: '#dcece8', borderRadius: '11px', display: 'grid', placeItems: 'center', color: '#0f9885' }}><User size={16} /></div>}
+            </div>
+          ))}
+
+          {busy && (
+            <div className="chat-bubble-row assistant" style={{ display: 'flex', gap: '12px', alignItems: 'flex-start' }}>
+              <div className="tiny-bot"><Bot size={16} /></div>
+              <div className="chat-bubble assistant">
+                <div className="typing-indicator">
+                  <span className="typing-dot"></span>
+                  <span className="typing-dot"></span>
+                  <span className="typing-dot"></span>
+                </div>
+              </div>
+            </div>
+          )}
+          <div ref={bottom} />
+        </div>
+
+        <form className="chat-input" onSubmit={e => { e.preventDefault(); ask(question); }}>
+          <input value={question} onChange={e => setQuestion(e.target.value)} placeholder="Nhập câu hỏi hoặc tình huống của bạn..." disabled={busy} maxLength={MAX_Q} />
+          <button type="submit" className="icon-button" disabled={!question.trim() || busy} style={{ background: question.trim() ? '#0f9885' : 'transparent', color: question.trim() ? 'white' : '#617985', transition: '0.3s' }}>
+             <Send size={18} />
+          </button>
+        </form>
+        <div className="chat-disclaimer"><Info size={11} /> {ASSISTANT_LIMIT_NOTE}</div>
+      </div>
+
+      <div className="chat-side">
+        <div className="panel" style={{ background: '#f5f9f8', border: '1px solid #dcece8' }}>
+          <h3 style={{ display: 'flex', alignItems: 'center', gap: '8px', color: '#0f9885' }}><CheckCircle2 size={16} /> Nguyên tắc Trợ lý AI</h3>
+          <div className="principle"><CheckCircle2 size={14} /> Tích hợp dữ liệu từ Runcrate</div>
+          <div className="principle"><CheckCircle2 size={14} /> Không lưu trữ dữ liệu cá nhân</div>
+          <div className="principle"><CheckCircle2 size={14} /> Trích dẫn nguồn y khoa uy tín</div>
+        </div>
+      </div>
+    </div>
+  );
+}
