@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useState } from 'react';
-import { Download, ShieldCheck, Check, X, AlertCircle, AlertTriangle } from 'lucide-react';
+import { Download, ShieldCheck, Check, X, AlertTriangle, AlertCircle } from 'lucide-react';
 import { supabase } from '../supabase';
 import { mutate } from '../lib/db';
 import { tagLabel } from '../lib/eduTags';
@@ -16,186 +16,195 @@ export default function ReviewPanel({ user, role, notify }) {
   const [busyId, setBusyId] = useState(null);
   const [error, setError] = useState('');
   
-  // State phục vụ Gỡ bài
+  // States phục vụ cho chức năng Gỡ bài của Admin
   const [revokingId, setRevokingId] = useState(null);
   const [revokeReason, setRevokeReason] = useState('');
 
   const load = useCallback(async () => {
     if (!supabase) { setError('Chưa kết nối Supabase.'); return; }
-    setLoading(true); setError('');
-    try {
-      // 1. Chờ duyệt (pending)
-      const { data: pData, error: pErr } = await supabase
-        .from('education_resources')
+    setLoading(true); 
+    setError('');
+    
+    // Tải song song 2 danh sách
+    const [p, h] = await Promise.all([
+      // Lấy danh sách đang chờ duyệt
+      supabase.from('education_resources')
         .select(FIELDS)
         .eq('status', 'pending')
-        .order('created_at', { ascending: false });
-      if (pErr) throw pErr;
-
-      // 2. Đã xử lý (approved / rejected)
-      const { data: hData, error: hErr } = await supabase
-        .from('education_resources')
+        .order('created_at', { ascending: true })
+        .limit(100),
+        
+      // Lấy danh sách ĐÃ XỬ LÝ (Khác pending) -> Đã fix lỗi không hiện bài
+      supabase.from('education_resources')
         .select(FIELDS)
-        .neq('status', 'pending') // Đã fix lỗi: lấy tất cả trừ pending
+        .neq('status', 'pending') 
         .order('reviewed_at', { ascending: false, nullsFirst: false })
         .order('created_at', { ascending: false })
-        .limit(20);
-      if (hErr) throw hErr;
+        .limit(20)
+    ]);
 
-      setPending(pData || []);
-      setHistory(hData || []);
-    } catch (err) {
-      console.error(err);
-      setError('Lỗi tải dữ liệu: ' + err.message);
-    } finally {
-      setLoading(false);
+    if (p.error || h.error) {
+      setError('Không tải được danh sách: ' + (p.error || h.error).message);
+    } else { 
+      setPending(p.data || []); 
+      setHistory(h.data || []); 
     }
+    setLoading(false);
   }, []);
 
-  useEffect(() => { load(); }, [load]);
+  useEffect(() => { 
+    if (role === 'admin') load(); 
+  }, [role, load]);
 
-  const handleNoteChange = (id, text) => {
-    if (text.length <= NOTE_MAX) setNotes(prev => ({ ...prev, [id]: text }));
-  };
+  if (role !== 'admin') {
+    return (
+      <div className="edu-v3-empty">
+        <ShieldCheck size={35} />
+        <b>Chỉ quản trị viên mới xem được mục này</b>
+      </div>
+    );
+  }
 
-  async function decide(id, newStatus, customNote = null) {
-    if (!supabase || busyId) return;
-    
-    const finalNote = customNote !== null ? customNote : (notes[id] || '').trim();
-    if (newStatus === 'rejected' && !finalNote) {
-      notify?.("Vui lòng ghi lý do từ chối để giáo viên chỉnh sửa.");
-      return;
+  // Hàm Quyết định (Duyệt hoặc Từ chối bình thường)
+  async function decide(r, approved, customNote = null) {
+    const note = customNote !== null ? customNote : (notes[r.id] || '').trim();
+    if (!approved && !note) { 
+      notify?.('Hãy ghi lý do từ chối để tác giả chỉnh sửa.'); 
+      return; 
     }
-
-    setBusyId(id);
+    
+    setBusyId(r.id);
     try {
-      const query = supabase.from('education_resources').update({
-        status: newStatus,
-        review_note: finalNote || null,
-        reviewed_at: new Date().toISOString()
-      }).eq('id', id);
+      await mutate(supabase.from('education_resources').update({
+        status: approved ? 'approved' : 'rejected', 
+        review_note: note || null,
+        reviewed_by: user.id, 
+        reviewed_at: new Date().toISOString(),
+      }).eq('id', r.id));
       
-      await mutate(query);
-      notify?.(`Đã ${newStatus === 'approved' ? 'duyệt' : 'từ chối/gỡ'} học liệu.`);
-      setNotes(prev => ({ ...prev, [id]: '' }));
-      load();
-    } catch (err) {
-      console.error(err);
-      notify?.("Lỗi xử lý: " + err.message);
-    } finally {
-      setBusyId(null);
+      notify?.(approved ? 'Đã duyệt học liệu.' : 'Đã từ chối/gỡ học liệu.');
+      setNotes(n => Object.fromEntries(Object.entries(n).filter(([k]) => k !== r.id)));
+      await load(); // Tải lại danh sách
+    } catch (err) { 
+      notify?.('Không thể xử lý: ' + err.message); 
+    } finally { 
+      setBusyId(null); 
     }
   }
 
-  function submitRevoke(id) {
-    if (!revokeReason.trim()) return alert("Vui lòng nhập lý do gỡ bài.");
-    decide(id, 'rejected', `[Gỡ bài]: ${revokeReason}`);
+  // Hàm Submit cho việc Gỡ bài
+  function submitRevoke(r) {
+    if (!revokeReason.trim()) {
+      alert("Vui lòng nhập lý do gỡ học liệu để thông báo cho giáo viên.");
+      return;
+    }
+    // Dùng lại hàm decide, truyền false (Từ chối) và ép vào lý do Gỡ bài
+    decide(r, false, `[Gỡ bài bởi Admin]: ${revokeReason}`);
     setRevokingId(null);
     setRevokeReason('');
   }
 
-  if (!role || role !== 'admin') {
-    return <div style={{ padding: '24px', color: '#ef4444' }}>Bạn không có quyền quản trị.</div>;
-  }
+  const chips = r => r.tags?.length > 0 && (
+    <div className="edu-v3-chips">
+      {r.tags.map(t => <span key={t}>{tagLabel(t)}</span>)}
+    </div>
+  );
 
   return (
-    <div style={{ maxWidth: '900px' }}>
-      <h2 style={{ fontSize: '20px', marginBottom: '8px' }}>Quản trị học liệu</h2>
-      <p style={{ color: '#64748b', fontSize: '14px', marginBottom: '32px' }}>Duyệt học liệu do giáo viên gửi. Khi từ chối, ghi rõ lý do để tác giả chỉnh sửa và gửi lại.</p>
-
-      {error && <div style={{ background: '#fef2f2', color: '#ef4444', padding: '12px', borderRadius: '8px', marginBottom: '24px' }}>{error}</div>}
-
-      <h3 style={{ fontSize: '16px', color: '#0f9885', marginBottom: '16px', fontWeight: '600' }}>Chờ duyệt ({pending.length})</h3>
-      
-      {loading && pending.length === 0 ? (
-        <div style={{ padding: '20px', color: '#94a3b8' }}>Đang tải...</div>
-      ) : pending.length === 0 ? (
-        <div style={{ padding: '40px', border: '1px dashed #cbd5e1', borderRadius: '12px', textAlign: 'center', color: '#94a3b8', marginBottom: '40px' }}>
-          <ShieldCheck size={32} style={{ opacity: 0.5, marginBottom: '8px' }} />
-          <div>Không có học liệu nào chờ duyệt</div>
+    <>
+      <div className="edu-v3-library-head">
+        <div>
+          <h2>Quản trị học liệu</h2>
+          <p>Duyệt học liệu do giáo viên gửi. Khi từ chối hoặc gỡ bài, ghi rõ lý do để tác giả chỉnh sửa và gửi lại.</p>
         </div>
+      </div>
+      
+      {error && <p className="edu-v3-error" role="alert">{error}</p>}
+      
+      {/* 1. DANH SÁCH CHỜ DUYỆT */}
+      <h3 className="edu-v3-subhead">Chờ duyệt ({pending.length})</h3>
+      
+      {loading && pending.length === 0 ? <p>Đang tải...</p> : pending.length === 0 ? (
+        <div className="edu-v3-empty"><ShieldCheck size={35} /><b>Không có học liệu nào chờ duyệt</b></div>
       ) : (
-        <div style={{ display: 'flex', flexDirection: 'column', gap: '16px', marginBottom: '40px' }}>
-          {pending.map(item => (
-            <div key={item.id} style={{ display: 'flex', flexDirection: 'column', padding: '20px', border: '1px solid #e2e8f0', borderRadius: '12px', background: 'white' }}>
-              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: '16px' }}>
-                <div>
-                  <div style={{ fontSize: '11px', color: '#0f9885', fontWeight: '600', marginBottom: '4px' }}>
-                    {ageLabel(item.audience)} • {kindLabel(item.kind)}
-                  </div>
-                  <h4 style={{ margin: '0 0 6px 0', fontSize: '16px' }}>{item.title}</h4>
-                  <p style={{ margin: '0', fontSize: '13px', color: '#475569' }}>{item.description || 'Không có mô tả'}</p>
-                </div>
-                <button onClick={() => openResource(item)} style={{ background: 'white', border: '1px solid #cbd5e1', padding: '8px 16px', borderRadius: '8px', cursor: 'pointer', display: 'flex', gap: '6px' }}>
-                   {kindIcon(item.kind) || <Download size={14}/>} Xem File
-                </button>
-              </div>
+        <div className="edu-v3-grid">
+          {pending.map(r => (
+            <article className="edu-v3-tile" key={r.id}>
+              <span className="edu-v3-tile-icon">{kindIcon(r.kind)}</span>
+              <span className="edu-v3-tag">{ageLabel(r.audience)} · {kindLabel(r.kind)}</span>
+              <b>{r.title}</b>
+              <p>{r.description || 'Không có mô tả.'}</p>
+              {chips(r)}
               
-              <div style={{ display: 'flex', gap: '12px', alignItems: 'center', borderTop: '1px solid #f1f5f9', paddingTop: '16px' }}>
-                <input 
-                  placeholder="Lý do từ chối (Bắt buộc)..." 
-                  value={notes[item.id] || ''} 
-                  onChange={e => handleNoteChange(item.id, e.target.value)}
-                  disabled={busyId === item.id}
-                  style={{ flex: 1, padding: '10px', borderRadius: '8px', border: '1px solid #cbd5e1' }}
-                />
-                <button onClick={() => decide(item.id, 'approved')} disabled={busyId === item.id} style={{ background: '#10b981', color: 'white', border: 'none', padding: '10px 20px', borderRadius: '8px', cursor: 'pointer', display: 'flex', gap: '6px' }}>
-                  <Check size={16}/> Duyệt
-                </button>
-                <button onClick={() => decide(item.id, 'rejected')} disabled={busyId === item.id} style={{ background: '#fef2f2', color: '#ef4444', border: 'none', padding: '10px 20px', borderRadius: '8px', cursor: 'pointer', display: 'flex', gap: '6px' }}>
-                  <X size={16}/> Từ chối
-                </button>
+              <button className="btn btn-outline" type="button" onClick={() => openResource(r, notify)}>
+                <Download size={16} /> Xem học liệu
+              </button>
+              
+              <label className="edu-v3-notefield">Ghi chú (bắt buộc khi từ chối, tối đa {NOTE_MAX})
+                <textarea rows={2} maxLength={NOTE_MAX} value={notes[r.id] || ''} onChange={e => setNotes(n => ({ ...n, [r.id]: e.target.value }))} />
+              </label>
+              
+              <div className="edu-v3-review">
+                <button type="button" disabled={busyId === r.id} onClick={() => decide(r, true)}>Duyệt</button>
+                <button type="button" className="danger" disabled={busyId === r.id} onClick={() => decide(r, false)}>Từ chối</button>
               </div>
-            </div>
+            </article>
           ))}
         </div>
       )}
 
-      {/* KHO QUẢN TRỊ ĐÃ XỬ LÝ (Có chức năng Gỡ Bài) */}
-      <h3 style={{ fontSize: '16px', color: '#475569', marginBottom: '16px', borderTop: '1px solid #e2e8f0', paddingTop: '32px', fontWeight: '600' }}>Đã xử lý gần đây ({history.length})</h3>
+      {/* 2. DANH SÁCH ĐÃ XỬ LÝ (KHO QUẢN TRỊ - CÓ THÊM NÚT GỠ BÀI) */}
+      <h3 className="edu-v3-subhead" style={{ marginTop: '40px' }}>Đã xử lý gần đây ({history.length})</h3>
       
       {history.length === 0 ? (
-        <div style={{ padding: '20px', color: '#94a3b8' }}>Chưa có học liệu nào.</div>
+        <p className="edu-v3-muted">Chưa có học liệu nào được xử lý.</p>
       ) : (
-        <div style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
-          {history.map(item => (
-            <div key={item.id} style={{ display: 'flex', flexDirection: 'column', padding: '16px', border: '1px solid #f1f5f9', borderRadius: '12px', background: '#f8fafc' }}>
-              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+        <ul className="edu-v3-history">
+          {history.map(r => (
+            <li key={r.id} style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', width: '100%' }}>
                 <div>
-                  <h5 style={{ margin: '0 0 6px 0', fontSize: '15px' }}>{item.title}</h5>
-                  <div style={{ fontSize: '12px', color: '#64748b' }}>{ageLabel(item.audience)} • Tác giả: {item.author_id?.substring(0,8)}...</div>
-                </div>
-                <div style={{ display: 'flex', alignItems: 'center', gap: '20px' }}>
-                  <span style={{ fontSize: '12px', fontWeight: '600', color: item.status === 'approved' ? '#10b981' : '#ef4444' }}>
-                    {STATUS_LABEL[item.status] || item.status}
+                  <b>{r.title}</b>
+                  <span>
+                    {ageLabel(r.audience)} · {kindLabel(r.kind)}
+                    {r.reviewed_at ? ' · ' + new Date(r.reviewed_at).toLocaleDateString('vi-VN') : ''}
                   </span>
-                  {/* Nút Gỡ Bài */}
-                  {item.status === 'approved' && revokingId !== item.id && (
-                    <button onClick={() => setRevokingId(item.id)} disabled={busyId === item.id} style={{ background: 'white', border: '1px solid #ef4444', color: '#ef4444', padding: '6px 12px', borderRadius: '6px', fontSize: '11px', cursor: 'pointer', display: 'flex', gap: '4px' }}>
-                      <AlertCircle size={14}/> Gỡ bài
+                  {r.review_note && <em style={{ color: '#b91c1c', marginTop: '4px' }}>Lý do: {r.review_note}</em>}
+                </div>
+                
+                <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
+                  <span className={'edu-v3-badge ' + r.status}>{STATUS_LABEL[r.status] || r.status}</span>
+                  
+                  {/* Nếu bài đã duyệt, Admin có quyền bấm Gỡ */}
+                  {r.status === 'approved' && revokingId !== r.id && (
+                    <button 
+                      onClick={() => setRevokingId(r.id)}
+                      disabled={busyId === r.id}
+                      style={{ background: 'transparent', border: '1px solid #ef4444', color: '#ef4444', padding: '4px 8px', borderRadius: '4px', cursor: 'pointer', fontSize: '12px', display: 'flex', alignItems: 'center', gap: '4px' }}
+                    >
+                      <AlertTriangle size={14}/> Gỡ bài
                     </button>
                   )}
                 </div>
               </div>
 
-              {/* Form Gỡ bài */}
-              {revokingId === item.id && (
-                <div style={{ marginTop: '12px', padding: '12px', background: 'white', borderRadius: '8px', border: '1px solid #e2e8f0', display: 'flex', gap: '10px' }}>
-                  <input autoFocus placeholder="Lý do gỡ bài..." value={revokeReason} onChange={e => setRevokeReason(e.target.value)} style={{ flex: 1, padding: '8px', borderRadius: '6px', border: '1px solid #cbd5e1' }} />
-                  <button onClick={() => submitRevoke(item.id)} disabled={busyId === item.id} style={{ background: '#ef4444', color: 'white', border: 'none', padding: '8px 16px', borderRadius: '6px', cursor: 'pointer' }}>Xác nhận Gỡ</button>
-                  <button onClick={() => { setRevokingId(null); setRevokeReason(''); }} disabled={busyId === item.id} style={{ background: '#f1f5f9', color: '#475569', border: 'none', padding: '8px 16px', borderRadius: '6px', cursor: 'pointer' }}>Hủy</button>
+              {/* Form nhập lý do gỡ bài hiện ra khi bấm nút Gỡ bài */}
+              {revokingId === r.id && (
+                <div style={{ display: 'flex', gap: '8px', marginTop: '8px', padding: '12px', background: '#fef2f2', borderRadius: '8px', border: '1px solid #fecaca' }}>
+                  <input 
+                    autoFocus
+                    placeholder="Lý do gỡ học liệu (sai kiến thức, lỗi file...)" 
+                    value={revokeReason} 
+                    onChange={e => setRevokeReason(e.target.value)}
+                    style={{ flex: 1, padding: '6px 10px', borderRadius: '4px', border: '1px solid #f87171', outline: 'none' }}
+                  />
+                  <button onClick={() => submitRevoke(r)} disabled={busyId === r.id} style={{ background: '#ef4444', color: 'white', border: 'none', padding: '6px 12px', borderRadius: '4px', cursor: 'pointer' }}>Gỡ ngay</button>
+                  <button onClick={() => { setRevokingId(null); setRevokeReason(''); }} disabled={busyId === r.id} style={{ background: 'transparent', color: '#475569', border: '1px solid #cbd5e1', padding: '6px 12px', borderRadius: '4px', cursor: 'pointer' }}>Hủy</button>
                 </div>
               )}
-
-              {item.status === 'rejected' && item.review_note && (
-                <div style={{ marginTop: '12px', padding: '8px 12px', background: '#fef2f2', borderRadius: '6px', fontSize: '12px', color: '#b91c1c', display: 'flex', gap: '6px' }}>
-                  <AlertTriangle size={14} style={{ flexShrink: 0 }} /> <span>{item.review_note}</span>
-                </div>
-              )}
-            </div>
+            </li>
           ))}
-        </div>
+        </ul>
       )}
-    </div>
-  );
+    </>;
 }
