@@ -150,4 +150,4 @@ export default function Assistant({ user, notify, seed = null, onSeedUsed }) {
                     <Sources list={m.sources} title="Nguồn y khoa trích dẫn:" />
                     <div style={{ display: 'flex', gap: '8px', marginTop: '8px' }}>
                        <button onClick={() => handleCopy(m.content)} className="action-btn"><Copy size={12}/> Sao chép</button>
-                       <button className="action-btn"><ThumbsUp size={12}/> Phản hồi tốt
+                       <button className="action-btn"><ThumbsUp size={12}/> Phản hồi tốt</button>
