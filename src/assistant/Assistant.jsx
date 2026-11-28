@@ -59,9 +59,10 @@ export default function Assistant({ user, notify, seed = null, onSeedUsed }) {
     setMessages(newMsgs);
 
     try {
+      // ===== TÍCH HỢP RUNCRATE API =====
       const RUNCRATE_API_KEY = "ĐIỀN_KEY_CỦA_BẠN_VÀO_ĐÂY"; 
       
-      /* MỞ COMMENT KHI MUỐN DÙNG API THẬT
+      /* MỞ COMMENT ĐOẠN DƯỚI NÀY KHI MUỐN DÙNG API THẬT
       const response = await fetch('https://api.runcrate.ai/v1/chat/completions', { 
         method: 'POST',
         headers: {
@@ -81,11 +82,15 @@ export default function Assistant({ user, notify, seed = null, onSeedUsed }) {
       setMessages([...newMsgs, { role: 'assistant', content: botReply, sources: [] }]);
       */
 
+      // Ép hệ thống dùng AI nội bộ (Local Fallback) cho đến khi mở khóa đoạn code API ở trên
       throw new Error("Chưa bật Runcrate API"); 
 
     } catch (error) {
-      await new Promise(resolve => setTimeout(resolve, 1000));
+      // Dùng hàm localAnswer từ data.js
       const result = await localAnswer(q, QUESTION_BANK, SOURCES);
+      
+      // Cho thời gian chờ giả lập 1 giây để có cảm giác AI đang suy nghĩ, khắc phục lỗi chớp nháy
+      await new Promise(resolve => setTimeout(resolve, 1000));
       
       setMessages([...newMsgs, { 
         role: 'assistant', 
@@ -119,10 +124,11 @@ export default function Assistant({ user, notify, seed = null, onSeedUsed }) {
               <h2>Chào bạn, tôi có thể giúp gì?</h2>
               <p>Tôi là trợ lý AI được thiết kế để hỗ trợ giáo viên hiểu về hội chứng TIC và xây dựng môi trường học đường hòa nhập.</p>
               
+              {/* ĐÃ FIX: Lấy chuỗi text gốc từ mảng SUGGESTIONS trong data.js */}
               <div className="suggestions" style={{ marginTop: '24px', display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: '10px' }}>
-                {SUGGESTIONS.slice(0, 8).map((s, i) => (
-                  <button key={i} onClick={() => ask(s.text)}>
-                    <span>{s.label}</span>
+                {SUGGESTIONS.slice(0, 8).map((text, i) => (
+                  <button key={i} onClick={() => ask(text)}>
+                    <span>{text}</span>
                     <ArrowRight size={14} style={{ color: '#0f9885', flexShrink: 0 }} />
                   </button>
                 ))}
@@ -143,15 +149,15 @@ export default function Assistant({ user, notify, seed = null, onSeedUsed }) {
                   <>
                     <Sources list={m.sources} title="Nguồn y khoa trích dẫn:" />
                     <div style={{ display: 'flex', gap: '8px', marginTop: '8px' }}>
-                       <button onClick={() => handleCopy(m.content)} className="action-btn"><Copy size={12}/> Sao chép</button>
-                       <button className="action-btn"><ThumbsUp size={12}/> Phản hồi tốt</button>
-                       <button className="action-btn"><ThumbsDown size={12}/></button>
+                       <button type="button" onClick={() => handleCopy(m.content)} className="action-btn"><Copy size={12}/> Sao chép</button>
+                       <button type="button" className="action-btn"><ThumbsUp size={12}/> Phản hồi tốt</button>
+                       <button type="button" className="action-btn"><ThumbsDown size={12}/></button>
                     </div>
                   </>
                 )}
               </div>
 
-              {m.role === 'user' && <div className="tiny-user" style={{ width: '30px', height: '30px', background: '#dcece8', borderRadius: '11px', display: 'grid', placeItems: 'center', color: '#0f9885' }}><User size={16} /></div>}
+              {m.role === 'user' && <div className="tiny-user" style={{ width: '30px', height: '30px', background: '#dcece8', borderRadius: '11px', display: 'grid', placeItems: 'center', color: '#0f9885', flexShrink: 0 }}><User size={16} /></div>}
             </div>
           ))}
 
