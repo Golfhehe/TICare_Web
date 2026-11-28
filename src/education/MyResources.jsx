@@ -33,6 +33,7 @@ export default function MyResources({ user, notify, openAuth }) {
     if (err) setError('Không tải được học liệu của bạn: ' + err.message); else setItems(data || []);
     setLoading(false);
   }, [user]);
+  
   useEffect(() => { load(); }, [load]);
 
   async function submit(e) {
@@ -87,21 +88,111 @@ export default function MyResources({ user, notify, openAuth }) {
   }
 
   if (!user) {
-    return <div className="edu-v3-empty"><BookOpen size={35} /><b>Đăng nhập để gửi và quản lý học liệu của bạn</b>
-      <button type="button" className="btn btn-primary" onClick={() => openAuth?.()}>Đăng nhập</button></div>;
+    return (
+      <div className="edu-v3-empty">
+        <BookOpen size={35} />
+        <b>Đăng nhập để gửi và quản lý học liệu của bạn</b>
+        <button type="button" className="btn btn-primary" onClick={() => openAuth?.()}>Đăng nhập</button>
+      </div>
+    );
   }
-  return <>
-    <div className="edu-v3-library-head"><div><h2>Học liệu của tôi</h2><p>Gửi học liệu mới (PPTX/PDF, Scratch SB3, liên kết HTTPS). Admin sẽ duyệt trước khi hiển thị công khai. Bạn có thể xoá học liệu chưa được duyệt.</p></div>
-      <button type="button" className="btn btn-primary" onClick={() => setOpen(true)}><UploadCloud size={17} /> Gửi học liệu</button></div>
-    {error && <p className="edu-v3-error" role="alert">{error}</p>}
-    {loading ? <p>Đang tải học liệu...</p> : items.length === 0 ? <div className="edu-v3-empty"><BookOpen size={35} /><b>Bạn chưa gửi học liệu nào</b><p>Chia sẻ bài giảng hoặc trò chơi Scratch đầu tiên của bạn.</p></div>
-      : <div className="edu-v3-grid">{items.map(r => <article className="edu-v3-tile" key={r.id}>
-        <span className="edu-v3-tile-icon">{kindIcon(r.kind)}</span>
-        <span className="edu-v3-tag">{ageLabel(r.audience)} · {kindLabel(r.kind)}</span>
-        <b>{r.title}</b><p>{r.description || 'Học liệu dành cho lớp học.'}</p>
-        <span className={'edu-v3-badge ' + r.status}>{STATUS_LABEL[r.status] || r.status}</span>
-        {r.status === 'rejected' && <p className="edu-v3-note" role="note"><b>Lý do từ chối:</b> {r.review_note || 'Admin không ghi chú thêm.'}</p>}
-        {r.tags?.length > 0 && <div className="edu-v3-chips">{r.tags.map(t => <span key={t}>{tagLabel(t)}</span>)}</div>}
-        <button className="btn btn-outline" type="button" onClick={() => openResource(r, notify)}><Download size={16} /> {r.kind === 'link' ? 'Mở liên kết' : 'Mở / tải học liệu'}</button>
-        {r.status !== 'approved' && (confirmId === r.id
-          ? <div className="edu-v3-review"><button type="button" className="danger" onClick={() => remove(r)}>X
+
+  return (
+    <>
+      <div className="edu-v3-library-head">
+        <div>
+          <h2>Học liệu của tôi</h2>
+          <p>Gửi học liệu mới (PPTX/PDF, Scratch SB3, liên kết HTTPS). Admin sẽ duyệt trước khi hiển thị công khai. Bạn có thể xoá học liệu chưa được duyệt.</p>
+        </div>
+        <button type="button" className="btn btn-primary" onClick={() => setOpen(true)}>
+          <UploadCloud size={17} /> Gửi học liệu
+        </button>
+      </div>
+
+      {error && <p className="edu-v3-error" role="alert">{error}</p>}
+      
+      {loading ? (
+        <p>Đang tải học liệu...</p>
+      ) : items.length === 0 ? (
+        <div className="edu-v3-empty">
+          <BookOpen size={35} />
+          <b>Bạn chưa gửi học liệu nào</b>
+          <p>Chia sẻ bài giảng hoặc trò chơi Scratch đầu tiên của bạn.</p>
+        </div>
+      ) : (
+        <div className="edu-v3-grid">
+          {items.map(r => (
+            <article className="edu-v3-tile" key={r.id}>
+              <span className="edu-v3-tile-icon">{kindIcon(r.kind)}</span>
+              <span className="edu-v3-tag">{ageLabel(r.audience)} · {kindLabel(r.kind)}</span>
+              <b>{r.title}</b>
+              <p>{r.description || 'Học liệu dành cho lớp học.'}</p>
+              <span className={'edu-v3-badge ' + r.status}>{STATUS_LABEL[r.status] || r.status}</span>
+              {r.status === 'rejected' && (
+                <p className="edu-v3-note" role="note">
+                  <b>Lý do từ chối:</b> {r.review_note || 'Admin không ghi chú thêm.'}
+                </p>
+              )}
+              {r.tags?.length > 0 && (
+                <div className="edu-v3-chips">
+                  {r.tags.map(t => <span key={t}>{tagLabel(t)}</span>)}
+                </div>
+              )}
+              <button className="btn btn-outline" type="button" onClick={() => openResource(r, notify)}>
+                <Download size={16} /> {r.kind === 'link' ? 'Mở liên kết' : 'Mở / tải học liệu'}
+              </button>
+              {r.status !== 'approved' && (
+                confirmId === r.id ? (
+                  <div className="edu-v3-review">
+                    <button type="button" className="danger" onClick={() => remove(r)}>Xác nhận xoá</button>
+                    <button type="button" onClick={() => setConfirmId(null)}>Giữ lại</button>
+                  </div>
+                ) : (
+                  <button type="button" className="edu-v3-delete" onClick={() => setConfirmId(r.id)}>
+                    <Trash2 size={15} /> Xoá
+                  </button>
+                )
+              )}
+            </article>
+          ))}
+        </div>
+      )}
+
+      {open && (
+        <Modal onClose={() => setOpen(false)} dismissible={!busy} className="edu-v3-modal" labelledBy="share-res-title">
+          <button type="button" className="close" onClick={() => setOpen(false)} aria-label="Đóng" disabled={busy}><X /></button>
+          <h2 id="share-res-title">Chia sẻ học liệu</h2>
+          <p>Chỉ đăng tài liệu có quyền chia sẻ. Không đưa tên, hình ảnh hoặc hồ sơ sức khỏe của trẻ vào học liệu.</p>
+          <form className="form-stack" onSubmit={submit}>
+            <label>Tên học liệu<input required maxLength={120} value={title} onChange={e => setTitle(e.target.value)} /></label>
+            <label>Giới thiệu ngắn<textarea maxLength={500} rows={3} value={desc} onChange={e => setDesc(e.target.value)} /></label>
+            <label>Độ tuổi
+              <select value={age} onChange={e => setAge(e.target.value)}>
+                {AGES.map(a => <option value={a.id} key={a.id}>{a.label}</option>)}
+              </select>
+            </label>
+            <label>Loại học liệu
+              <select value={kind} onChange={e => { setKind(e.target.value); setFile(null); setUrl(''); }}>
+                <option value="slide">Bài giảng PPTX / PDF</option>
+                <option value="scratch">Dự án Scratch .sb3</option>
+                <option value="document">Tài liệu PDF / PPTX</option>
+                <option value="link">Liên kết trò chơi online (HTTPS)</option>
+              </select>
+            </label>
+            {kind === 'link' ? (
+              <label>Đường liên kết (URL bắt đầu bằng https://)<input type="url" required maxLength={300} value={url} onChange={e => setUrl(e.target.value)} /></label>
+            ) : (
+              <label>Chọn tệp ({kind === 'scratch' ? '.sb3' : '.pptx, .pdf'})<input type="file" required accept={kind === 'scratch' ? '.sb3' : '.pdf,.pptx'} onChange={e => setFile(e.target.files[0])} /></label>
+            )}
+            <label>Phân loại (chọn tối đa 3 thẻ)</label>
+            <TagPicker selected={tags} onChange={setTags} />
+            <div className="modal-actions">
+              <button type="button" className="btn btn-outline" onClick={() => setOpen(false)} disabled={busy}>Huỷ</button>
+              <button type="submit" className="btn btn-primary" disabled={busy}>{busy ? 'Đang tải lên...' : 'Gửi học liệu'}</button>
+            </div>
+          </form>
+        </Modal>
+      )}
+    </>
+  );
+}
