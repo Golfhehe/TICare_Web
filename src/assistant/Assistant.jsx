@@ -82,7 +82,7 @@ export default function Assistant({ user, notify, seed = null, onSeedUsed }) {
       // Ép hệ thống dùng AI nội bộ (Local Fallback) cho đến khi mở khóa đoạn code API ở trên
       throw new Error("Chưa bật Runcrate API"); 
 
-    } } catch (error) {
+    } catch (error) {
   // Đã sửa: Sử dụng biến 'raw' hoặc 'q' đã được định nghĩa ở đầu hàm ask
   const currentQ = String(raw || '').trim();
   await new Promise(resolve => setTimeout(resolve, 1000));
