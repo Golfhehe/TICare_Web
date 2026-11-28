@@ -8,7 +8,7 @@ const MAX_Q = 1000;
 // 1. SIÊU KHO DỮ LIỆU OFFLINE: 50+ TÌNH HUỐNG VÀ CÂU HỎI VỀ TIC
 // ============================================================================
 const LOCAL_DB = [
-  // --- NHÓM 1: KIẾN THỨC Y KHOA & ĐỊNH NGHĨA (10 Câu) ---
+  // --- NHÓM 1: KIẾN THỨC Y KHOA & ĐỊNH NGHĨA ---
   {
     keywords: ["tic là gì", "bệnh tic", "hội chứng tic", "định nghĩa tic", "tic la gi"],
     text: "Hội chứng TIC là các cử động cơ thể (vận động) hoặc âm thanh phát ra một cách đột ngột, nhanh chóng, lặp đi lặp lại và không có nhịp điệu. Đặc điểm cốt lõi của TIC là người bệnh hầu như không thể kiểm soát được chúng một cách chủ động (tương tự như cảm giác bạn cố gắng nhịn hắt hơi hay nhịn chớp mắt). TIC không phải là một thói quen xấu, không do sự bắt chước, không phải do cố ý nghịch ngợm, và tuyệt đối không ảnh hưởng đến mức độ thông minh của trẻ. Độ tuổi khởi phát thường từ 5-7 tuổi, có thể tăng mạnh vào tuổi dậy thì và thuyên giảm dần khi trưởng thành. Căng thẳng, lo âu, mệt mỏi hoặc quá phấn khích là những 'chất xúc tác' khiến TIC bùng phát dữ dội hơn.",
@@ -39,8 +39,6 @@ const LOCAL_DB = [
     text: "Một hiện tượng cực kỳ đặc trưng ở trẻ lớn mắc TIC (thường từ 10 tuổi trở lên mới nhận thức được) gọi là 'Cảm giác tiền triệu' (Premonitory Urge). Đây là một cảm giác ngứa ngáy, bứt rứt, căng tức, râm ran tích tụ ở một nhóm cơ cụ thể (ví dụ: thấy ngứa râm ran ở cổ áo, thấy cộm ở mắt, thấy căng ở cổ họng). Cảm giác này gây khó chịu tột độ, giống như cảm giác buồn ngứa khi bị muỗi đốt. Khi trẻ thực hiện động tác TIC (giật cổ, hắng giọng, chớp mắt), cảm giác ngứa ngáy đó mới được giải phóng và mang lại sự dễ chịu tạm thời. Hiểu được điều này, giáo viên sẽ thấy rằng trẻ thực sự đang phải chống chọi với những thôi thúc vật lý rất khó chịu, chứ không phải đang cố tình trêu ngươi người lớn.",
     sources: []
   },
-
-  // --- NHÓM 2: BIỂU HIỆN VÀ NHẬN DIỆN SỚM (10 Câu) ---
   {
     keywords: ["dấu hiệu", "biểu hiện", "triệu chứng", "nhận biết", "nhận diện sớm"],
     text: "Để nhận diện sớm một học sinh có khả năng mắc TIC, giáo viên nên lưu ý các dấu hiệu 'báo động đỏ' sau đây:\n1. Các cử động thường bắt đầu từ vùng mặt/đầu (chớp mắt rất mạnh, chun mũi, nhăn trán, giật mép) trước khi lan xuống vai, tay, chân.\n2. Triệu chứng diễn ra theo cơn, bùng phát liên tục thành chuỗi, sau đó có thể im ắng một lúc.\n3. Các cử động/âm thanh không có mục đích rõ ràng và lặp đi lặp lại giống hệt nhau.\n4. Đứa trẻ vẫn tỉnh táo, giao tiếp bình thường (khác với bệnh động kinh).\n5. Dấu hiệu âm thanh dễ bị nhầm với bệnh tai mũi họng: Học sinh hắng giọng liên tục, ho khan dai dẳng dù không sốt, không viêm họng, uống thuốc ho không đỡ.\nKhi thấy các dấu hiệu này kéo dài trên 4 tuần, giáo viên nên nhẹ nhàng khuyên gia đình cho bé đi khám Thần kinh nhi.",
@@ -57,7 +55,7 @@ const LOCAL_DB = [
     sources: []
   },
 
-  // --- NHÓM 3: KỸ NĂNG XỬ LÝ TÌNH HUỐNG LỚP HỌC CHO GIÁO VIÊN (15 Câu) ---
+  // --- NHÓM 2: XỬ LÝ TÌNH HUỐNG LỚP HỌC ---
   {
     keywords: ["đang giảng bài", "bùng phát trong lớp", "ngắt lời", "gây ồn"],
     text: "Khi học sinh bùng phát TIC nặng (ví dụ: hắng giọng to liên tục, giật nảy người) ngay giữa lúc giáo viên đang giảng bài, hãy áp dụng chiến thuật 'Phớt lờ có chủ đích' (Active Ignoring):\n1. Không Dừng Lại: Tiếp tục bài giảng với nhịp độ và giọng điệu bình thường. Nếu giáo viên dừng lại và nhìn chằm chằm, cả lớp sẽ nhìn theo, đẩy trẻ vào thế hoảng loạn.\n2. Không Nhắc Nhở: Cấm kỵ việc nói 'Cố nhịn đi con', 'Trật tự nào'.\n3. Chuyển Hướng Tập Trung: Đặt một câu hỏi thú vị cho cả lớp, hoặc yêu cầu cả lớp mở sách làm một bài tập nhỏ. Việc này giúp phân tán sự chú ý của tập thể.\n4. Rút Lui Tự Hào: Nếu trẻ có vẻ quá đau đớn vì giật cơ, hãy đi xuống bàn, vỗ nhẹ vai và thì thầm: 'Con hãy ra ngoài hành lang uống ngụm nước, vươn vai 5 phút rồi vào nhé'. Hãy cho trẻ một lối thoát danh dự.",
@@ -89,7 +87,7 @@ const LOCAL_DB = [
     sources: []
   },
 
-  // --- NHÓM 4: LÀM VIỆC VỚI PHỤ HUYNH (5 Câu) ---
+  // --- NHÓM 3: TƯ VẤN PHỤ HUYNH ---
   {
     keywords: ["nói chuyện với phụ huynh", "bố mẹ", "thông báo cho gia đình", "tư vấn phụ huynh"],
     text: "Khi nghi ngờ trẻ mắc TIC, giáo viên cần tiếp cận phụ huynh với sự đồng cảm và ngôn từ trung lập, tránh làm họ hoảng sợ:\n1. Chọn không gian riêng tư (không trao đổi ở cổng trường đông người).\n2. Bắt đầu bằng khen ngợi: 'A dạo này học Toán rất tiến bộ, con chơi hòa đồng với bạn bè...'\n3. Chia sẻ quan sát khách quan: 'Tuy nhiên 2 tuần nay, cô quan sát thấy con hay chớp mắt mạnh và hắng giọng liên tục trong giờ. Cô sợ con bị mỏi mắt hoặc khô họng. Ở nhà bố mẹ có thấy vậy không?'.\n4. Định hướng: Đừng tự ý chẩn đoán 'Con chị bị bệnh não/thần kinh'. Hãy khuyên: 'Để yên tâm, anh chị thử đưa bé qua bệnh viện Nhi (khoa Thần kinh) để bác sĩ kiểm tra xem hệ vận động của con có đang bị quá tải không nhé'.\n5. Luôn cam kết: 'Dù thế nào, cô và nhà trường vẫn luôn đồng hành và tạo điều kiện tốt nhất cho con'.",
@@ -101,7 +99,7 @@ const LOCAL_DB = [
     sources: []
   },
 
-  // --- NHÓM 5: SINH HOẠT, TÂM LÝ & LIỆU PHÁP (10 Câu) ---
+  // --- NHÓM 4: SINH HOẠT, TÂM LÝ & LIỆU PHÁP ---
   {
     keywords: ["thể thao", "vận động", "hoạt động thể chất", "ngoại khóa", "tập thể dục"],
     text: "Khuyến khích học sinh mắc TIC tham gia thể thao là một 'liều thuốc vàng'. Khi chơi thể thao (như bơi lội, đạp xe, bóng rổ, võ thuật), trẻ phải dồn toàn bộ sự tập trung của não bộ vào các hoạt động có chủ đích. Trạng thái tập trung cao độ (Flow State) này thường khóa chặt các xung động TIC, khiến triệu chứng biến mất hoàn toàn trong lúc chơi. Hơn nữa, vận động tiết ra Endorphin giúp giải tỏa triệt để những căng thẳng, lo âu tích tụ trên trường. Tuy nhiên, lưu ý KHÔNG đưa trẻ vào các môi trường thể thao mang tính cạnh tranh quá khốc liệt, ăn thua cao, vì áp lực thắng thua sẽ gây tác dụng ngược.",
@@ -134,11 +132,62 @@ const LOCAL_DB = [
   }
 ];
 
-// Thuật toán tìm kiếm xịn hơn: Chống lỗi đánh vắng dấu, khoảng trắng
+// 2. PHÂN LOẠI DANH SÁCH DROPDOWN THEO CHỦ ĐỀ RÕ RÀNG
+const SUGGEST_CATEGORIES = [
+  {
+    category: "Kiến thức Y khoa & Nhận diện",
+    questions: [
+      "Hội chứng TIC là gì?",
+      "TIC có bao nhiêu loại?",
+      "Sự khác nhau giữa TIC và Tourette?",
+      "Nguyên nhân tại sao trẻ bị TIC?",
+      "Dấu hiệu nhận diện sớm ở học sinh?",
+      "Bệnh TIC có chữa khỏi hoàn toàn được không?"
+    ]
+  },
+  {
+    category: "Xử lý Tình huống Lớp học",
+    questions: [
+      "Làm gì khi học sinh bùng phát TIC giữa giờ?",
+      "Nên xếp chỗ ngồi cho học sinh TIC như thế nào?",
+      "Cách giải thích cho lớp để bạn không bị trêu?",
+      "Cách hỗ trợ học sinh khi làm bài kiểm tra?",
+      "Có nên phạt, trừ điểm thi đua khi trẻ gây ồn?"
+    ]
+  },
+  {
+    category: "Tâm lý & Tư vấn Phụ huynh",
+    questions: [
+      "Kỹ năng trao đổi khéo léo với phụ huynh?",
+      "Làm gì khi phụ huynh đánh mắng con vì TIC?",
+      "Trẻ tự ti, mặc cảm vì bệnh TIC thì làm sao?",
+      "Liệu pháp can thiệp hành vi CBIT là gì?"
+    ]
+  },
+  {
+    category: "Đời sống Sinh hoạt",
+    questions: [
+      "Lạm dụng điện thoại, chơi game ảnh hưởng thế nào?",
+      "Chế độ dinh dưỡng nào tốt cho trẻ mắc TIC?",
+      "Trẻ bị TIC có nên tham gia thể thao không?",
+      "Giấc ngủ quan trọng thế nào với bệnh TIC?"
+    ]
+  }
+];
+
+// Danh sách gợi ý ngoài màn hình chờ (Rút gọn)
+const WELCOME_SUGGESTIONS = [
+  "Hội chứng TIC là gì?",
+  "Làm gì khi bùng phát TIC?",
+  "Cách giải thích cho lớp học",
+  "Tư vấn cho Phụ huynh",
+  "Cách bố trí chỗ ngồi",
+  "Lạm dụng điện thoại & game"
+];
+
+// Thuật toán tìm kiếm chống lỗi tiếng Việt
 function findAnswer(query) {
   const q = query.toLowerCase().trim();
-  
-  // Xóa dấu tiếng việt để so khớp chuẩn hơn
   const removeVietnameseTones = (str) => {
     return str.normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/đ/g, 'd').replace(/Đ/g, 'D');
   };
@@ -150,30 +199,11 @@ function findAnswer(query) {
     return { text: match.text, sources: match.sources || [] };
   } else {
     return {
-      text: "Tôi là trợ lý AI được thiết kế chuyên sâu về Hội chứng TIC trong môi trường học đường. Hiện tại câu hỏi của bạn chưa khớp với các chủ đề có sẵn. \n\n💡 Bạn hãy thử hỏi các từ khóa: 'Nguyên nhân', 'Phân loại', 'Dấu hiệu sớm', 'Xử lý khi bùng phát trong lớp', 'Cách giải thích cho lớp', 'Áp lực thi cử', 'Trừ điểm kỷ luật', 'Tư vấn phụ huynh', 'Chơi game', 'Dinh dưỡng', 'CBIT'...\n\nHoặc bấm vào nút \"Chọn chủ đề hỏi\" ở góc phải trên cùng để xem danh sách 15 câu hỏi phổ biến nhất nhé!",
+      text: "Tôi là trợ lý AI được thiết kế chuyên sâu về Hội chứng TIC trong môi trường học đường. Hiện tại câu hỏi của bạn chưa khớp với các chủ đề có sẵn. \n\n💡 Bạn hãy bấm vào nút **\"Chọn chủ đề hỏi\"** ở góc phải phía trên cùng để khám phá danh sách các câu hỏi đã được phân loại chi tiết theo từng hạng mục nhé!",
       sources: []
     };
   }
 }
-
-// 15 CÂU HỎI TIÊU BIỂU CHO DROPDOWN
-const SUGGEST_LIST = [
-  "Hội chứng TIC là gì?",
-  "TIC có bao nhiêu loại?",
-  "Sự khác nhau giữa TIC và Tourette?",
-  "Nguyên nhân tại sao trẻ bị TIC?",
-  "Dấu hiệu nhận diện TIC sớm ở học sinh?",
-  "Làm gì khi học sinh bùng phát TIC giữa giờ giảng?",
-  "Cách giải thích cho lớp để bạn không bị trêu chọc?",
-  "Nên xếp chỗ ngồi cho học sinh TIC như thế nào?",
-  "Cách hỗ trợ học sinh khi làm bài kiểm tra?",
-  "Có nên phạt, trừ điểm thi đua khi trẻ TIC gây ồn?",
-  "Kỹ năng trao đổi khéo léo với phụ huynh?",
-  "Phụ huynh đánh mắng con vì TIC, cần làm gì?",
-  "Hội chứng TIC có tự chữa khỏi được không?",
-  "Lạm dụng điện thoại, chơi game ảnh hưởng thế nào?",
-  "Chế độ dinh dưỡng và thể thao cho trẻ mắc TIC?"
-];
 
 function Sources({ list }) {
   if (!list?.length) return null;
@@ -204,7 +234,6 @@ export default function Assistant({ user, notify, seed = null, onSeedUsed }) {
   const busyRef = useRef(false);
   const seedUsed = useRef(null);
   
-  // State quản lý Dropdown
   const [isDropdownOpen, setIsDropdownOpen] = useState(false);
 
   useEffect(() => { bottom.current?.scrollIntoView?.({ behavior: 'smooth' }); }, [messages, busy]);
@@ -218,7 +247,6 @@ export default function Assistant({ user, notify, seed = null, onSeedUsed }) {
     }
   }, [seed, onSeedUsed]);
 
-  // Đóng dropdown khi click ra ngoài (Tùy chọn nâng cao)
   useEffect(() => {
     const handleClickOutside = (event) => {
       if (!event.target.closest('.dropdown-container')) {
@@ -242,10 +270,8 @@ export default function Assistant({ user, notify, seed = null, onSeedUsed }) {
     const newMsgs = [...messages, { role: 'user', content: currentQ }];
     setMessages(newMsgs);
 
-    // AI SUY NGHĨ (Giả lập delay để tạo cảm giác tự nhiên)
     await new Promise(resolve => setTimeout(resolve, 800)); 
     
-    // TÌM KIẾM OFFLINE
     const result = findAnswer(currentQ);
     
     setMessages([...newMsgs, { 
@@ -271,34 +297,40 @@ export default function Assistant({ user, notify, seed = null, onSeedUsed }) {
         <div className="chat-top" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', paddingRight: '20px' }}>
           <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
             <div className="chat-avatar"><Bot size={20} /></div>
-            <div><b>Trợ lý TICare</b><br/><small>Dữ liệu Ngoại tuyến - Chuyên sâu</small></div>
+            <div><b>Trợ lý TICare</b><br/><small>Từ điển Ngoại tuyến Chuyên sâu</small></div>
           </div>
           
-          {/* NÚT DROPDOWN */}
+          {/* NÚT DROPDOWN PHÂN LOẠI */}
           <div className="dropdown-container" style={{ position: 'relative' }}>
              <button 
                 type="button"
                 onClick={() => setIsDropdownOpen(!isDropdownOpen)}
-                style={{ background: '#0f9885', color: 'white', border: 'none', padding: '8px 14px', borderRadius: '8px', cursor: 'pointer', display: 'flex', alignItems: 'center', gap: '6px', fontSize: '13px', fontWeight: '500', boxShadow: '0 2px 5px rgba(0,0,0,0.1)' }}>
-                <BookOpen size={14} /> Chọn chủ đề hỏi <ChevronDown size={16} />
+                style={{ background: '#0f9885', color: 'white', border: 'none', padding: '9px 16px', borderRadius: '8px', cursor: 'pointer', display: 'flex', alignItems: 'center', gap: '6px', fontSize: '13px', fontWeight: '500', boxShadow: '0 2px 6px rgba(15,152,133,0.3)' }}>
+                <BookOpen size={14} /> Danh mục Câu hỏi <ChevronDown size={16} />
              </button>
              
              {isDropdownOpen && (
-               <div style={{ position: 'absolute', top: '110%', right: '0', background: 'white', border: '1px solid #e2e8f0', borderRadius: '10px', width: '290px', maxHeight: '450px', overflowY: 'auto', boxShadow: '0 10px 25px rgba(0,0,0,0.15)', zIndex: 10 }}>
-                 <div style={{ padding: '12px 15px', background: '#e0f6f4', borderBottom: '1px solid #bcf0e5', fontWeight: 'bold', color: '#0f9885', fontSize: '13px', position: 'sticky', top: 0 }}>
-                   15 Chủ đề thường gặp nhất
-                 </div>
-                 {SUGGEST_LIST.map((sq, idx) => (
-                   <div 
-                     key={idx} 
-                     onClick={() => ask(sq)}
-                     style={{ padding: '12px 15px', borderBottom: '1px solid #f1f5f9', cursor: 'pointer', fontSize: '13px', color: '#475569', transition: 'background 0.2s', lineHeight: '1.4' }}
-                     onMouseOver={(e) => e.currentTarget.style.background = '#f1f8f7'}
-                     onMouseOut={(e) => e.currentTarget.style.background = 'white'}
-                   >
-                     {sq}
+               <div style={{ position: 'absolute', top: '110%', right: '0', background: 'white', border: '1px solid #e2e8f0', borderRadius: '12px', width: '340px', maxHeight: '480px', overflowY: 'auto', boxShadow: '0 12px 30px rgba(0,0,0,0.15)', zIndex: 10 }}>
+                 
+                 {SUGGEST_CATEGORIES.map((group, gIdx) => (
+                   <div key={gIdx}>
+                     <div style={{ padding: '10px 15px', background: '#f1f8f7', borderBottom: '1px solid #e2e8f0', borderTop: gIdx === 0 ? 'none' : '1px solid #e2e8f0', fontWeight: '700', color: '#0b7062', fontSize: '12px', textTransform: 'uppercase', letterSpacing: '0.5px', position: 'sticky', top: 0, zIndex: 2 }}>
+                       {group.category}
+                     </div>
+                     {group.questions.map((sq, qIdx) => (
+                       <div 
+                         key={qIdx} 
+                         onClick={() => ask(sq)}
+                         style={{ padding: '12px 15px 12px 25px', borderBottom: '1px solid #f8fafc', cursor: 'pointer', fontSize: '13.5px', color: '#334155', transition: 'all 0.2s', position: 'relative' }}
+                         onMouseOver={(e) => { e.currentTarget.style.background = '#f8fafc'; e.currentTarget.style.color = '#0f9885'; }}
+                         onMouseOut={(e) => { e.currentTarget.style.background = 'white'; e.currentTarget.style.color = '#334155'; }}
+                       >
+                         • {sq}
+                       </div>
+                     ))}
                    </div>
                  ))}
+
                </div>
              )}
           </div>
@@ -312,9 +344,18 @@ export default function Assistant({ user, notify, seed = null, onSeedUsed }) {
               </div>
               <h2 style={{ color: '#1e293b', marginTop: '20px' }}>Chào bạn, tôi có thể giúp gì?</h2>
               <p style={{ color: '#64748b', maxWidth: '500px', margin: '10px auto', lineHeight: '1.6' }}>
-                Tôi là Trợ lý AI TICare phiên bản Ngoại tuyến. Tôi đã được nạp sẵn hàng chục tình huống và phân tích chuyên sâu về hội chứng TIC dành cho giáo viên.<br/>
-                Bạn có thể gõ câu hỏi xuống ô bên dưới, hoặc <b>Click vào nút "Chọn chủ đề hỏi" ở góc trên bên phải</b> để xem các gợi ý nhanh.
+                Tôi là Trợ lý AI TICare phiên bản Ngoại tuyến. Tôi cung cấp các tài liệu y khoa và tình huống học đường chuyên sâu về hội chứng TIC dành cho giáo viên.<br/>
+                Bạn có thể gõ câu hỏi xuống ô bên dưới, hoặc chọn một số gợi ý nhanh:
               </p>
+
+              <div className="suggestions" style={{ marginTop: '24px', display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: '10px', maxWidth: '700px', margin: '24px auto 0' }}>
+                {WELCOME_SUGGESTIONS.map((text, i) => (
+                  <button key={i} onClick={() => ask(text)} style={{ textAlign: 'left' }}>
+                    <span>{text}</span>
+                    <ArrowRight size={14} style={{ color: '#0f9885', flexShrink: 0 }} />
+                  </button>
+                ))}
+              </div>
             </div>
           )}
 
@@ -372,7 +413,7 @@ export default function Assistant({ user, notify, seed = null, onSeedUsed }) {
         </form>
         <div className="chat-disclaimer" style={{ textAlign: 'center', fontSize: '11px', color: '#94a3b8', paddingBottom: '15px', background: 'white' }}>
           <Info size={11} style={{ display: 'inline', verticalAlign: 'middle', marginRight: '4px' }} /> 
-          {ASSISTANT_LIMIT_NOTE || "Hệ thống hoạt động ngoại tuyến, không thu thập dữ liệu cá nhân."}
+          {ASSISTANT_LIMIT_NOTE || "Hệ thống hoạt động ngoại tuyến bằng bộ nhớ cục bộ, không thu thập dữ liệu cá nhân."}
         </div>
       </div>
     </div>
