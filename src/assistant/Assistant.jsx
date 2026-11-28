@@ -60,9 +60,7 @@ export default function Assistant({ user, notify, seed = null, onSeedUsed }) {
 
     try {
       // ===== TÍCH HỢP RUNCRATE API =====
-      const RUNCRATE_API_KEY = "ĐIỀN_KEY_CỦA_BẠN_VÀO_ĐÂY"; 
-      
-      /* MỞ COMMENT ĐOẠN DƯỚI NÀY KHI MUỐN DÙNG API THẬT
+      const RUNCRATE_API_KEY = "rc_live_1c20839daa6ce3e5f23fd6e65539bd9d1668435a18dae657ca00f4370c8740bd"; 
       const response = await fetch('https://api.runcrate.ai/v1/chat/completions', { 
         method: 'POST',
         headers: {
@@ -80,7 +78,6 @@ export default function Assistant({ user, notify, seed = null, onSeedUsed }) {
       const botReply = data?.choices?.[0]?.message?.content || data?.reply || "Đã xử lý xong.";
       
       setMessages([...newMsgs, { role: 'assistant', content: botReply, sources: [] }]);
-      */
 
       // Ép hệ thống dùng AI nội bộ (Local Fallback) cho đến khi mở khóa đoạn code API ở trên
       throw new Error("Chưa bật Runcrate API"); 
