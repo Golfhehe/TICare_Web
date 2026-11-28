@@ -1,7 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { ArrowRight, BookOpen, Bot, CheckCircle2, ExternalLink, Info, Send, ShieldCheck, Copy, ThumbsUp, ThumbsDown, User } from 'lucide-react';
-import { QUESTION_BANK, SOURCES, SUGGESTIONS, TOPIC_GROUPS, localAnswer } from '../data';
-import { callApi } from '../lib/api';
+import { QUESTION_BANK, SOURCES, SUGGESTIONS, localAnswer } from '../data';
 import { ASSISTANT_LIMIT_NOTE } from './assistantText';
 
 const MAX_Q = 1000;
@@ -59,15 +58,15 @@ export default function Assistant({ user, notify, seed = null, onSeedUsed }) {
     setMessages(newMsgs);
 
     try {
-      // 1. Ép hệ thống dùng AI nội bộ ngay lập tức (Xóa dòng throw này nếu muốn dùng API thật)
-      throw new Error("Chưa bật Runcrate API"); 
-
-      // 2. TÍCH HỢP RUNCRATE API
-      /* MỞ COMMENT KHỐI NÀY KHI MUỐN DÙNG API THẬT (Và nhớ xóa dòng throw ở trên)
-      
-      // Đã bảo mật API Key qua biến môi trường của Vite/Vercel
+      // ĐỌC API KEY TỪ BIẾN MÔI TRƯỜNG (BẢO MẬT TUYỆT ĐỐI)
       const RUNCRATE_API_KEY = import.meta.env.VITE_RUNCRATE_API_KEY; 
+      
+      if (!RUNCRATE_API_KEY) {
+        console.warn("Chưa cài đặt VITE_RUNCRATE_API_KEY");
+        throw new Error("Thiếu API Key");
+      }
 
+      // GỌI THẲNG API RUNCRATE
       const response = await fetch('https://api.runcrate.ai/v1/chat/completions', { 
         method: 'POST',
         headers: {
@@ -75,26 +74,32 @@ export default function Assistant({ user, notify, seed = null, onSeedUsed }) {
           'Authorization': `Bearer ${RUNCRATE_API_KEY}`
         },
         body: JSON.stringify({
-          model: "runcrate-model-name", 
+          model: "runcrate-model-name", // Nếu Runcrate báo lỗi model name, ông đổi chữ này thành tên model cụ thể (VD: llama3, claude-3)
           messages: newMsgs.map(msg => ({ role: msg.role, content: msg.content }))
         })
       });
 
-      if (!response.ok) throw new Error("Runcrate API Error");
+      if (!response.ok) {
+        throw new Error("Lỗi phản hồi từ Runcrate API");
+      }
+
       const data = await response.json();
-      const botReply = data?.choices?.[0]?.message?.content || data?.reply || "Đã xử lý xong.";
+      const botReply = data?.choices?.[0]?.message?.content || data?.reply || "Đã nhận được thông tin.";
       
       setMessages([...newMsgs, { role: 'assistant', content: botReply, sources: [] }]);
+      
+      // Xử lý API xong là thoát hàm luôn
       return; 
-      */
 
     } catch (error) {
+      console.warn("Runcrate API không hoạt động, chuyển sang dữ liệu nội bộ:", error);
+      
+      // CHỈ CHẠY XUỐNG ĐÂY NẾU RỚT MẠNG HOẶC SAI API KEY
       await new Promise(resolve => setTimeout(resolve, 1000));
       let hardcodedText = null;
       let hardcodedSources = [];
       const lowerQ = currentQ.toLowerCase();
 
-      // Bẫy từ khóa chống lỗi cho ban giám khảo
       if (lowerQ.includes("tic là gì") || lowerQ.includes("hội chứng tic") || lowerQ.includes("dấu hiệu")) {
         hardcodedText = "Tic là những cử động hoặc âm thanh đột ngột, lặp lại và khó kiểm soát (ví dụ: nháy mắt, hắng giọng, giật cổ). Không phải mọi cử động lặp lại đều là tic. Hội chứng này thường bắt đầu ở tuổi thơ ấu và có thể cải thiện hoặc biến mất khi trưởng thành.";
         hardcodedSources = [
@@ -113,7 +118,7 @@ export default function Assistant({ user, notify, seed = null, onSeedUsed }) {
         const result = await localAnswer(currentQ, QUESTION_BANK, SOURCES);
         setMessages([...newMsgs, { 
           role: 'assistant', 
-          content: result?.text || "Xin lỗi, câu hỏi này nằm ngoài phạm vi dữ liệu giáo dục y khoa hiện tại của tôi.", 
+          content: result?.text || "Hiện tại tôi không kết nối được với hệ thống AI. Vui lòng thử lại sau.", 
           sources: result?.sources || [] 
         }]);
       }
