@@ -1,9 +1,17 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { ArrowRight, BookOpen, Bot, CheckCircle2, ExternalLink, Info, Send, ShieldCheck, Copy, ThumbsUp, ThumbsDown } from 'lucide-react';
-import { QUESTION_BANK, SOURCES, SUGGESTIONS, localAnswer } from '../data';
+import { QUESTION_BANK, SOURCES, localAnswer } from '../data';
 import { ASSISTANT_LIMIT_NOTE } from './assistantText';
 
 const MAX_Q = 1000;
+
+// FIX: Thêm cứng mảng gợi ý vào đây để không bị ô trắng
+const SUGGESTIONS = [
+  { label: 'TIC là gì? Dấu hiệu nhận biết?', text: 'Hội chứng TIC là gì và làm sao để nhận biết các dấu hiệu trong lớp học?' },
+  { label: 'Cách giải thích cho cả lớp', text: 'Làm sao để giải thích cho các bạn học sinh khác về hội chứng TIC của một bạn trong lớp mà không làm bạn ấy tổn thương?' },
+  { label: 'Hỗ trợ khi học sinh bùng phát TIC', text: 'Tôi nên làm gì khi học sinh bùng phát TIC nghiêm trọng ngay trong giờ học?' },
+  { label: 'Bài giảng hòa nhập', text: 'Gợi ý cho tôi cấu trúc một buổi sinh hoạt lớp về chủ đề tôn trọng sự khác biệt.' }
+];
 
 function Sources({ list, title }) {
   if (!list?.length) return null;
@@ -14,8 +22,6 @@ function Sources({ list, title }) {
         {list.map((s, j) => (
           <a key={j} href={s.url} target="_blank" rel="noopener noreferrer" 
              style={{ background: '#e0f6f4', color: '#0d8976', padding: '6px 12px', borderRadius: '14px', fontSize: '10px', display: 'inline-flex', alignItems: 'center', gap: '5px', textDecoration: 'none', transition: '0.2s', border: '1px solid #bcf0e5' }}
-             onMouseOver={(e) => e.currentTarget.style.background = '#bcf0e5'}
-             onMouseOut={(e) => e.currentTarget.style.background = '#e0f6f4'}
           >
             <ExternalLink size={12} /> {s.name || s.title || s.url}
           </a>
@@ -58,19 +64,18 @@ export default function Assistant({ user, notify, seed = null, onSeedUsed }) {
     setMessages(newMsgs);
 
     try {
-      // ===== 1. TÍCH HỢP RUNCRATE API =====
-      // Thay API Key của ông vào đây. Đảm bảo URL chính xác theo tài liệu của Runcrate
-      const RUNCRATE_API_KEY = "rc_live_1c20839daa6ce3e5f23fd6e65539bd9d1668435a18dae657ca00f4370c8740bd";
+      // ===== TÍCH HỢP RUNCRATE API =====
+      const RUNCRATE_API_KEY = "rc_live_..."; // Tự điền key của ông vào đây
       
-
-      const response = await fetch('https://api.runcrate.ai/v1/chat/completions', { // Đổi endpoint nếu cần
+      /*
+      const response = await fetch('https://api.runcrate.ai/v1/chat/completions', { 
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
           'Authorization': `Bearer ${RUNCRATE_API_KEY}`
         },
         body: JSON.stringify({
-          model: "runcrate-model-name", // Thay tên model
+          model: "runcrate-model-name", 
           messages: newMsgs.map(msg => ({ role: msg.role, content: msg.content }))
         })
       });
@@ -80,17 +85,13 @@ export default function Assistant({ user, notify, seed = null, onSeedUsed }) {
       const botReply = data?.choices?.[0]?.message?.content || data?.reply || "Đã xử lý xong.";
       
       setMessages([...newMsgs, { role: 'assistant', content: botReply, sources: [] }]);
+      */
 
-      // Tạm thời ném lỗi để test tính năng Fallback xuống localAnswer
+      // Tạm ném lỗi để web tự dùng Fallback cục bộ
       throw new Error("Chưa bật Runcrate API"); 
 
     } catch (error) {
-      console.warn("Runcrate gọi thất bại, chuyển sang Fallback Local AI...", error);
-      
-      // ===== 2. FALLBACK (DỰ PHÒNG AN TOÀN) =====
-      // Nếu API lỗi lúc chấm thi, web vẫn tự trả lời mượt mà bằng dữ liệu cục bộ
       const result = await localAnswer(q, QUESTION_BANK, SOURCES);
-      
       setMessages([...newMsgs, { 
         role: 'assistant', 
         content: result.text || "Hệ thống đang bận, vui lòng thử lại sau.", 
@@ -123,11 +124,11 @@ export default function Assistant({ user, notify, seed = null, onSeedUsed }) {
               <h2>Chào bạn, tôi có thể giúp gì?</h2>
               <p>Tôi là trợ lý AI được thiết kế để hỗ trợ giáo viên hiểu về hội chứng TIC và xây dựng môi trường học đường hòa nhập.</p>
               
-              <div className="suggestions" style={{ marginTop: '24px' }}>
+              <div className="suggestions" style={{ marginTop: '24px', gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))' }}>
                 {SUGGESTIONS.map((s, i) => (
                   <button key={i} onClick={() => ask(s.text)}>
                     <span>{s.label}</span>
-                    <ArrowRight size={14} style={{ color: '#0f9885' }} />
+                    <ArrowRight size={14} style={{ color: '#0f9885', flexShrink: 0 }} />
                   </button>
                 ))}
               </div>
@@ -144,7 +145,7 @@ export default function Assistant({ user, notify, seed = null, onSeedUsed }) {
                 {m.role === 'assistant' && (
                   <>
                     <Sources list={m.sources} title="Nguồn y khoa trích dẫn:" />
-                    <div style={{ display: 'flex', gap: '12px', marginTop: '12px' }}>
+                    <div style={{ display: 'flex', gap: '8px', marginTop: '8px' }}>
                        <button onClick={() => handleCopy(m.content)} className="action-btn"><Copy size={12}/> Sao chép</button>
                        <button className="action-btn"><ThumbsUp size={12}/> Phản hồi tốt</button>
                        <button className="action-btn"><ThumbsDown size={12}/></button>
