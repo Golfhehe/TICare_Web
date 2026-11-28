@@ -59,9 +59,12 @@ export default function Assistant({ user, notify, seed = null, onSeedUsed }) {
     setMessages(newMsgs);
 
     try {
-      // Ép hệ thống dùng AI nội bộ ngay lập tức cho đến khi cần mở khóa API
+      // 1. Ép hệ thống dùng AI nội bộ ngay lập tức (Xóa dòng throw này nếu muốn dùng API thật)
+      throw new Error("Chưa bật Runcrate API"); 
 
-      // ===== TÍCH HỢP RUNCRATE API =====
+      // 2. TÍCH HỢP RUNCRATE API
+      /* MỞ COMMENT KHỐI NÀY KHI MUỐN DÙNG API THẬT (Và nhớ xóa dòng throw ở trên)
+      
       // Đã bảo mật API Key qua biến môi trường của Vite/Vercel
       const RUNCRATE_API_KEY = import.meta.env.VITE_RUNCRATE_API_KEY; 
 
@@ -83,6 +86,7 @@ export default function Assistant({ user, notify, seed = null, onSeedUsed }) {
       
       setMessages([...newMsgs, { role: 'assistant', content: botReply, sources: [] }]);
       return; 
+      */
 
     } catch (error) {
       await new Promise(resolve => setTimeout(resolve, 1000));
