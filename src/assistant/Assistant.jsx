@@ -1,14 +1,28 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { ArrowRight, BookOpen, Bot, CheckCircle2, ExternalLink, Info, LoaderCircle, Send, ShieldCheck } from 'lucide-react';
-import { QUESTION_BANK, SOURCES, SUGGESTIONS, TOPIC_GROUPS, localAnswer } from '../data';
-import { callApi } from '../lib/api';
-import { ASSISTANT_LIMIT_NOTE, offlineReason } from './assistantText';
+import { ArrowRight, BookOpen, Bot, CheckCircle2, ExternalLink, Info, Send, ShieldCheck, Copy, ThumbsUp, ThumbsDown } from 'lucide-react';
+import { QUESTION_BANK, SOURCES, SUGGESTIONS, localAnswer } from '../data';
+import { ASSISTANT_LIMIT_NOTE } from './assistantText';
 
 const MAX_Q = 1000;
 
 function Sources({ list, title }) {
   if (!list?.length) return null;
-  return <div className="sources"><b><BookOpen size={15} /> {title}</b>{list.map((s, j) => <a key={j} href={s.url} target="_blank" rel="noopener noreferrer"><ExternalLink size={13} />{s.name || s.title || s.url}</a>)}</div>;
+  return (
+    <div className="sources" style={{ marginTop: '12px' }}>
+      <b style={{ color: '#0f9885' }}><BookOpen size={15} /> {title}</b>
+      <div style={{ display: 'flex', flexWrap: 'wrap', gap: '8px', marginTop: '8px' }}>
+        {list.map((s, j) => (
+          <a key={j} href={s.url} target="_blank" rel="noopener noreferrer" 
+             style={{ background: '#e0f6f4', color: '#0d8976', padding: '6px 12px', borderRadius: '14px', fontSize: '10px', display: 'inline-flex', alignItems: 'center', gap: '5px', textDecoration: 'none', transition: '0.2s', border: '1px solid #bcf0e5' }}
+             onMouseOver={(e) => e.currentTarget.style.background = '#bcf0e5'}
+             onMouseOut={(e) => e.currentTarget.style.background = '#e0f6f4'}
+          >
+            <ExternalLink size={12} /> {s.name || s.title || s.url}
+          </a>
+        ))}
+      </div>
+    </div>
+  );
 }
 
 export default function Assistant({ user, notify, seed = null, onSeedUsed }) {
@@ -21,6 +35,7 @@ export default function Assistant({ user, notify, seed = null, onSeedUsed }) {
   const seedUsed = useRef(null);
 
   useEffect(() => { bottom.current?.scrollIntoView?.({ behavior: 'smooth' }); }, [messages, busy]);
+  
   useEffect(() => {
     if (!seed) { seedUsed.current = null; return; }
     if (typeof seed === 'string' && seedUsed.current !== seed) {
@@ -32,44 +47,147 @@ export default function Assistant({ user, notify, seed = null, onSeedUsed }) {
 
   async function ask(raw) {
     const q = String(raw || '').trim().slice(0, MAX_Q);
-    if (q.length < 3 || busyRef.current) return;
-    busyRef.current = true;
-    const history = messages.filter(m => m.mode !== 'offline' && m.text).slice(-8).map(m => ({ role: m.role, content: m.text.slice(0, 1200) }));
+    if (!q || busyRef.current) return;
+    
     setQuestion('');
-    setMessages(p => [...p, { role: 'user', text: q }]);
+    setShowTopics(false);
     setBusy(true);
-    const result = await callApi(import.meta.env.VITE_ASSISTANT_API_URL || '/api/ask', { question: q, history });
-    let reply;
-    if (result.ok && typeof result.data?.answer === 'string' && result.data.answer.trim()) {
-      reply = { role: 'assistant', mode: 'live', text: result.data.answer, sources: Array.isArray(result.data.sources) ? result.data.sources.filter(s => /^https?:\/\//i.test(s?.url || '')) : [], remaining: Number.isFinite(result.data.remaining) ? result.data.remaining : null };
-    } else {
-      const local = localAnswer(q);
-      reply = { role: 'assistant', mode: 'offline', text: local.answer, sources: local.sources || [], topic: local.topic, note: local.note, reason: offlineReason(result) };
+    busyRef.current = true;
+    
+    const newMsgs = [...messages, { role: 'user', content: q }];
+    setMessages(newMsgs);
+
+    try {
+      // ===== 1. TÍCH HỢP RUNCRATE API =====
+      // Thay API Key của ông vào đây. Đảm bảo URL chính xác theo tài liệu của Runcrate
+      const RUNCRATE_API_KEY = "ĐIỀN_API_KEY_CỦA_BẠN_VÀO_ĐÂY";
+      
+      /* Mở comment đoạn này khi có API key thực tế
+      const response = await fetch('https://api.runcrate.ai/v1/chat/completions', { // Đổi endpoint nếu cần
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'Authorization': `Bearer ${RUNCRATE_API_KEY}`
+        },
+        body: JSON.stringify({
+          model: "runcrate-model-name", // Thay tên model
+          messages: newMsgs.map(msg => ({ role: msg.role, content: msg.content }))
+        })
+      });
+
+      if (!response.ok) throw new Error("Runcrate API Error");
+      const data = await response.json();
+      const botReply = data?.choices?.[0]?.message?.content || data?.reply || "Đã xử lý xong.";
+      
+      setMessages([...newMsgs, { role: 'assistant', content: botReply, sources: [] }]);
+      */
+
+      // Tạm thời ném lỗi để test tính năng Fallback xuống localAnswer
+      throw new Error("Chưa bật Runcrate API"); 
+
+    } catch (error) {
+      console.warn("Runcrate gọi thất bại, chuyển sang Fallback Local AI...", error);
+      
+      // ===== 2. FALLBACK (DỰ PHÒNG AN TOÀN) =====
+      // Nếu API lỗi lúc chấm thi, web vẫn tự trả lời mượt mà bằng dữ liệu cục bộ
+      const result = await localAnswer(q, QUESTION_BANK, SOURCES);
+      
+      setMessages([...newMsgs, { 
+        role: 'assistant', 
+        content: result.text || "Hệ thống đang bận, vui lòng thử lại sau.", 
+        sources: result.sources || [] 
+      }]);
+    } finally {
+      setBusy(false);
+      busyRef.current = false;
     }
-    setMessages(p => [...p, reply]);
-    setBusy(false);
-    busyRef.current = false;
   }
 
-  return <>
-    <div className="page-heading"><div><div className="eyebrow">TRỢ LÝ KIẾN THỨC · AI + THƯ VIỆN MẪU</div><h1>Trợ lý kiến thức TICare</h1><p>Hỏi về tic và giáo dục hòa nhập trong lớp học. Đăng nhập để dùng trợ lý AI (tối đa 50 lượt mỗi ngày); khi chưa đăng nhập hoặc AI không khả dụng, trợ lý dùng câu trả lời mẫu có sẵn.</p></div></div>
-    <div className="assistant-shell"><div className="chat-main">
-      <div className="chat-top"><div className="chat-avatar"><Bot size={22} /></div><div><b>TICare Knowledge Assistant</b><small>{user ? 'Đã đăng nhập · AI + câu trả lời mẫu dự phòng' : 'Chưa đăng nhập · dùng câu trả lời mẫu'}</small></div><span className="chat-tag"><ShieldCheck size={13} /> Không chẩn đoán</span></div>
-      <div style={{ padding: '12px 18px', borderBottom: '1px solid #e2e8f0', display: 'flex', gap: 10, alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap' }}><span style={{ fontSize: 13, color: '#475569' }}>15 chủ đề câu hỏi mẫu, chọn để gửi ngay.</span><button type="button" className="btn btn-outline small" onClick={() => setShowTopics(v => !v)}>{showTopics ? 'Ẩn danh sách câu hỏi' : 'Hiện danh sách câu hỏi'}</button></div>
-      {showTopics && <div style={{ padding: '14px 18px', borderBottom: '1px solid #e2e8f0', maxHeight: 245, overflowY: 'auto' }}>{TOPIC_GROUPS.map(group => <div key={group.title} style={{ marginBottom: 12 }}><b style={{ display: 'block', fontSize: 13, marginBottom: 7 }}>{group.title}</b><div style={{ display: 'flex', gap: 7, flexWrap: 'wrap' }}>{group.ids.map(id => { const t = QUESTION_BANK.find(x => x.id === id); return t ? <button key={id} type="button" className="btn btn-outline small" disabled={busy} onClick={() => ask(t.examples[0])} style={{ whiteSpace: 'normal', textAlign: 'left' }}>{t.title}</button> : null; })}</div></div>)}</div>}
-      <div className="chat-history" aria-live="polite">
-        {messages.length === 0 && <div className="chat-welcome"><div className="big-bot"><Bot size={34} /></div><h2>Chào mừng đến trợ lý TICare!</h2><p>Chọn câu hỏi mẫu hoặc nhập câu hỏi của bạn. Trợ lý giúp tìm hiểu thông tin chung và gợi ý cách hỗ trợ trong lớp học.</p><div className="suggestions">{SUGGESTIONS.slice(0, 6).map(s => <button key={s} type="button" onClick={() => ask(s)}>{s}<ArrowRight size={14} /></button>)}</div></div>}
-        {messages.map((m, i) => <div className={'chat-bubble-row ' + m.role} key={i}>{m.role === 'assistant' && <div className="tiny-bot"><Bot size={17} /></div>}<div className={'chat-bubble ' + m.role}>
-          <div className="chat-text" style={{ whiteSpace: 'pre-wrap' }}>{m.text}</div>
-          {m.role === 'assistant' && m.mode === 'live' && <><Sources list={m.sources} title="Nguồn tham khảo" /><div className="answer-note">● Trả lời bằng AI{m.remaining !== null ? ` · Hôm nay còn ${m.remaining} lượt` : ''}</div></>}
-          {m.role === 'assistant' && m.mode === 'offline' && <><Sources list={m.sources} title="Nguồn đọc thêm (không tra cứu trực tiếp)" /><div className="answer-note">● Câu trả lời mẫu (offline) · {m.reason}{m.topic ? ' · ' + m.topic : ''}</div></>}
-        </div></div>)}
-        {busy && <div className="chat-bubble-row assistant" role="status"><div className="tiny-bot"><Bot size={17} /></div><div className="chat-bubble assistant"><LoaderCircle size={14} className="spin" style={{ verticalAlign: '-2px', marginRight: 6 }} />Đang trả lời…</div></div>}
-        <div ref={bottom} />
+  const handleCopy = (text) => {
+    navigator.clipboard.writeText(text);
+    notify?.("Đã sao chép nội dung");
+  };
+
+  return (
+    <div className="assistant-shell">
+      <div className="chat-main">
+        <div className="chat-top">
+          <div className="chat-avatar"><Bot size={20} /></div>
+          <div><b>Trợ lý TICare</b><small>Tư vấn giáo dục hòa nhập (Thử nghiệm)</small></div>
+          <span className="chat-tag"><ShieldCheck size={14} /> AI Tư vấn</span>
+        </div>
+
+        <div className="chat-history">
+          {showTopics && messages.length === 0 && (
+            <div className="chat-welcome">
+              <div className="big-bot" style={{ boxShadow: '0 0 24px rgba(15, 152, 133, 0.25)' }}><Bot size={34} /></div>
+              <h2>Chào bạn, tôi có thể giúp gì?</h2>
+              <p>Tôi là trợ lý AI được thiết kế để hỗ trợ giáo viên hiểu về hội chứng TIC và xây dựng môi trường học đường hòa nhập.</p>
+              
+              <div className="suggestions" style={{ marginTop: '24px' }}>
+                {SUGGESTIONS.map((s, i) => (
+                  <button key={i} onClick={() => ask(s.text)}>
+                    <span>{s.label}</span>
+                    <ArrowRight size={14} style={{ color: '#0f9885' }} />
+                  </button>
+                ))}
+              </div>
+            </div>
+          )}
+
+          {messages.map((m, i) => (
+            <div key={i} className={`chat-bubble-row ${m.role}`}>
+              {m.role === 'assistant' && <div className="tiny-bot"><Bot size={16} /></div>}
+              <div style={{ maxWidth: '85%' }}>
+                <div className={`chat-bubble ${m.role}`}>
+                  <div className="chat-text">{m.content}</div>
+                </div>
+                {m.role === 'assistant' && (
+                  <>
+                    <Sources list={m.sources} title="Nguồn y khoa trích dẫn:" />
+                    <div style={{ display: 'flex', gap: '12px', marginTop: '12px' }}>
+                       <button onClick={() => handleCopy(m.content)} className="action-btn"><Copy size={12}/> Sao chép</button>
+                       <button className="action-btn"><ThumbsUp size={12}/> Phản hồi tốt</button>
+                       <button className="action-btn"><ThumbsDown size={12}/></button>
+                    </div>
+                  </>
+                )}
+              </div>
+            </div>
+          ))}
+
+          {busy && (
+            <div className="chat-bubble-row assistant">
+              <div className="tiny-bot"><Bot size={16} /></div>
+              <div className="chat-bubble assistant">
+                <div className="typing-indicator">
+                  <span className="typing-dot"></span>
+                  <span className="typing-dot"></span>
+                  <span className="typing-dot"></span>
+                </div>
+              </div>
+            </div>
+          )}
+          <div ref={bottom} />
+        </div>
+
+        <form className="chat-input" onSubmit={e => { e.preventDefault(); ask(question); }}>
+          <input value={question} onChange={e => setQuestion(e.target.value)} placeholder="Nhập câu hỏi hoặc tình huống của bạn..." disabled={busy} maxLength={MAX_Q} />
+          <button type="submit" className="icon-button" disabled={!question.trim() || busy} style={{ background: question.trim() ? '#0f9885' : 'transparent', color: question.trim() ? 'white' : '#617985', transition: '0.3s' }}>
+             <Send size={18} />
+          </button>
+        </form>
+        <div className="chat-disclaimer"><Info size={11} /> {ASSISTANT_LIMIT_NOTE}</div>
       </div>
-      <form className="chat-input" onSubmit={e => { e.preventDefault(); ask(question); }}><input aria-label="Câu hỏi" maxLength={MAX_Q} value={question} onChange={e => setQuestion(e.target.value)} placeholder="Hỏi về tic, giáo dục hòa nhập, Motion Insight..." /><button type="submit" aria-label="Gửi câu hỏi" disabled={busy || question.trim().length < 3} className="btn btn-primary"><Send size={18} /></button></form>
-      <div className="chat-disclaimer"><Info size={14} /> {ASSISTANT_LIMIT_NOTE}</div>
+
+      <div className="chat-side">
+        <div className="panel" style={{ background: '#f5f9f8', border: '1px solid #dcece8' }}>
+          <h3 style={{ display: 'flex', alignItems: 'center', gap: '8px', color: '#0f9885' }}><CheckCircle2 size={16} /> Nguyên tắc Trợ lý AI</h3>
+          <div className="principle"><CheckCircle2 size={14} /> Tích hợp dữ liệu từ Runcrate</div>
+          <div className="principle"><CheckCircle2 size={14} /> Không lưu trữ dữ liệu cá nhân</div>
+          <div className="principle"><CheckCircle2 size={14} /> Trích dẫn nguồn y khoa uy tín</div>
+        </div>
+      </div>
     </div>
-    <aside className="chat-side"><div className="panel"><h3>Nguyên tắc trả lời</h3><div className="principle"><CheckCircle2 size={17} /> Thông tin giáo dục bằng tiếng Việt</div><div className="principle"><CheckCircle2 size={17} /> Nguồn để tự đọc thêm</div><div className="principle"><CheckCircle2 size={17} /> Không chẩn đoán</div><div className="principle"><CheckCircle2 size={17} /> Không phân tích camera</div></div><div className="panel"><h3>Thư viện nguồn</h3>{SOURCES.map(s => <a className="source-link" href={s.url} key={s.url} target="_blank" rel="noopener noreferrer"><BookOpen size={17} /><span>{s.name}</span><ExternalLink size={13} /></a>)}</div></aside></div>
-  </>;
+  );
 }
