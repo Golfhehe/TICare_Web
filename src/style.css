@@ -435,3 +435,151 @@ button.brand{background:transparent;border:0;width:100%;text-align:left;font:inh
   0%, 80%, 100% { transform: scale(0); opacity: 0.4; }
   40% { transform: scale(1); opacity: 1; }
 }
+/* -- HIỆU ỨNG GIAO DIỆN CHATBOT HOÀN THIỆN -- */
+.chat-bubble {
+  box-shadow: 0 4px 15px rgba(0,0,0,0.04);
+  position: relative;
+  transition: all 0.2s ease;
+  padding: 14px 18px; /* Tăng khoảng không để chữ không bị chật */
+}
+.chat-bubble:hover {
+  box-shadow: 0 6px 20px rgba(0,0,0,0.07);
+}
+
+/* Bong bóng của User */
+.chat-bubble.user {
+  border-bottom-right-radius: 4px;
+  background: #0f9885; /* Nền xanh đậm */
+  color: white;        /* Chữ trắng */
+}
+
+/* Bong bóng của AI */
+.chat-bubble.assistant {
+  border-bottom-left-radius: 4px;
+  background: #f2f7f7;
+  color: #3d5e69;
+}
+
+.big-bot {
+  animation: botPulse 2.5s infinite alternate ease-in-out;
+}
+@keyframes botPulse {
+  0% { transform: scale(1); box-shadow: 0 0 15px rgba(15, 152, 133, 0.15); }
+  100% { transform: scale(1.05); box-shadow: 0 0 25px rgba(15, 152, 133, 0.35); }
+}
+
+/* Nút Action (Copy, Like) đẹp, bỏ viền thô cứng */
+.action-btn {
+  background: transparent !important;
+  border: none !important;
+  color: #82979f !important;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 11px;
+  font-weight: 500;
+  padding: 6px 10px;
+  border-radius: 8px;
+  transition: 0.2s ease;
+}
+.action-btn:hover {
+  background: #edf5f4 !important;
+  color: #0f9885 !important;
+}
+
+/* 3 dấu chấm loading (Typing Indicator) */
+.typing-indicator {
+  display: flex;
+  gap: 5px;
+  padding: 8px 6px;
+  align-items: center;
+}
+.typing-dot {
+  width: 7px;
+  height: 7px;
+  background-color: #0f9885;
+  border-radius: 50%;
+  animation: typingBounce 1.4s infinite ease-in-out both;
+}
+.typing-dot:nth-child(1) { animation-delay: -0.32s; }
+.typing-dot:nth-child(2) { animation-delay: -0.16s; }
+
+@keyframes typingBounce {
+  0%, 80%, 100% { transform: scale(0); opacity: 0.4; }
+  40% { transform: scale(1); opacity: 1; }
+}
+/* -- HIỆU ỨNG GIAO DIỆN CHATBOT HOÀN THIỆN -- */
+.chat-bubble {
+  box-shadow: 0 4px 15px rgba(0,0,0,0.04);
+  position: relative;
+  transition: all 0.2s ease;
+  padding: 14px 18px; /* Tăng khoảng không để chữ không bị chật */
+}
+.chat-bubble:hover {
+  box-shadow: 0 6px 20px rgba(0,0,0,0.07);
+}
+
+/* Bong bóng của User */
+.chat-bubble.user {
+  border-bottom-right-radius: 4px;
+  background: #0f9885; /* Nền xanh đậm */
+  color: white;        /* Chữ trắng */
+}
+
+/* Bong bóng của AI */
+.chat-bubble.assistant {
+  border-bottom-left-radius: 4px;
+  background: #f2f7f7;
+  color: #3d5e69;
+}
+
+.big-bot {
+  animation: botPulse 2.5s infinite alternate ease-in-out;
+}
+@keyframes botPulse {
+  0% { transform: scale(1); box-shadow: 0 0 15px rgba(15, 152, 133, 0.15); }
+  100% { transform: scale(1.05); box-shadow: 0 0 25px rgba(15, 152, 133, 0.35); }
+}
+
+/* Nút Action (Copy, Like) đẹp, bỏ viền thô cứng */
+.action-btn {
+  background: transparent !important;
+  border: none !important;
+  color: #82979f !important;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 11px;
+  font-weight: 500;
+  padding: 6px 10px;
+  border-radius: 8px;
+  transition: 0.2s ease;
+}
+.action-btn:hover {
+  background: #edf5f4 !important;
+  color: #0f9885 !important;
+}
+
+/* 3 dấu chấm loading (Typing Indicator) */
+.typing-indicator {
+  display: flex;
+  gap: 5px;
+  padding: 8px 6px;
+  align-items: center;
+}
+.typing-dot {
+  width: 7px;
+  height: 7px;
+  background-color: #0f9885;
+  border-radius: 50%;
+  animation: typingBounce 1.4s infinite ease-in-out both;
+}
+.typing-dot:nth-child(1) { animation-delay: -0.32s; }
+.typing-dot:nth-child(2) { animation-delay: -0.16s; }
+
+@keyframes typingBounce {
+  0%, 80%, 100% { transform: scale(0); opacity: 0.4; }
+  40% { transform: scale(1); opacity: 1; }
+}
